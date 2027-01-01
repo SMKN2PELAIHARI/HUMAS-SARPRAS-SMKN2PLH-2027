@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peminjaman Barang Sekolah — SMKN 2 Pelaihari</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #121c30;
+      --card-2: #182540;
+      --text: #eef3fb;
+      --muted: #9fb0cc;
+      --accent: #14b8a6;
+      --accent-2: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: rgba(255,255,255,0.10);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #152a4a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-box {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #06202a;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+    .admin-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card-2);
+    }
+    .badge.ok { color: #86efac; border-color: rgba(34,197,94,.35); }
+    .badge.warn { color: #fde68a; border-color: rgba(245,158,11,.35); }
+    .badge.bad { color: #fca5a5; border-color: rgba(239,68,68,.35); }
+
+    nav {
+      display: flex; gap: 8px; overflow-x: auto; margin: 16px 0; padding-bottom: 4px;
+    }
+    nav button {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
+      white-space: nowrap;
+    }
+    nav button.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #051822; border-color: transparent;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+    }
+    .stat-num { font-size: 1.6rem; font-weight: 800; margin-top: 4px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      font-size: 0.94rem;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .btn {
+      padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); cursor: pointer; font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .btn.primary { background: var(--accent); color: #051822; border-color: transparent; }
+    .btn.ok { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.4); }
+    .btn.warn { background: rgba(245,158,11,.18); color: #fde68a; border-color: rgba(245,158,11,.4); }
+    .btn.bad { background: rgba(239,68,68,.18); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td {
+      padding: 10px 8px; border-bottom: 1px solid var(--border);
+      text-align: left; vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .hidden { display: none !important; }
+    .notice {
+      padding: 10px 12px; border-radius: 10px; font-size: 0.86rem;
+      background: rgba(14,165,233,.12); border: 1px solid rgba(14,165,233,.35);
+      color: #bae6fd; margin-bottom: 12px;
+    }
+
+    /* Area cetak bukti */
+    #printArea { display: none; }
+    @media print {
+      body { background: #fff; color: #000; }
+      header, nav, .wrap > section, .no-print { display: none !important; }
+      #printArea {
+        display: block !important; padding: 24px; font-family: Arial, sans-serif;
+      }
+      #printArea table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+      #printArea th, #printArea td { border: 1px solid #333; padding: 8px; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo-box" id="logoBox">S2P</div>
+        <div>
+          <h1 id="schoolTitle">SMKN 2 Pelaihari</h1>
+          <div class="sub" id="schoolSub">Peminjaman Barang Sekolah • Sarana &amp; Prasarana</div>
+        </div>
+      </div>
+      <div class="admin-bar">
+        <span class="badge" id="adminStatus">Mode: Peminjam</span>
+        <button class="btn" id="btnToggleAdmin" onclick="toggleAdminModal()">Login Admin</button>
+      </div>
+    </header>
+
+    <nav id="tabs">
+      <button class="active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+      <button data-tab="pinjam" onclick="switchTab('pinjam')">Form Pinjam</button>
+      <button data-tab="riwayat" onclick="switchTab('riwayat')">Riwayat &amp; Approval</button>
+      <button data-tab="rekap" onclick="switchTab('rekap')">Rekap &amp; Cetak</button>
+      <button data-tab="pengaturan" onclick="switchTab('pengaturan')">Pengaturan</button>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard">
+      <div class="grid" id="statsGrid"></div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Pengingat Barang Belum Dikembalikan / Terlambat</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode</th><th>Peminjam</th><th>Barang</th><th>Jml</th><th>Rencana Kembali</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="reminderBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Daftar Barang &amp; Stok</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Barang</th><th>Kategori</th><th>Lokasi</th><th>Stok Tersedia</th><th>Rusak/Hilang</th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORM PINJAM -->
+    <section id="tab-pinjam" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Ajukan Peminjaman Barang</h3>
+        <form id="loanForm" onsubmit="submitLoan(event)">
+          <div class="row">
+            <div><label>Nama Peminjam *</label><input required id="fName" placeholder="Contoh: Budi Santoso" /></div>
+            <div><label>Kelas / Jabatan *</label><input required id="fRole" placeholder="Contoh: XII TKJ 1 / Guru" /></div>
+            <div><label>Nomor Kontak (WA) *</label><input required id="fPhone" placeholder="08xxxxxxxxxx" /></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div><label>Pilih Barang *</label><select required id="fItem"></select></div>
+            <div><label>Jumlah Dipinjam *</label><input type="number" min="1" value="1" required id="fQty" /></div>
+            <div><label>Tanggal Pinjam *</label><input type="date" required id="fDateOut" /></div>
+            <div><label>Rencana Kembali *</label><input type="date" required id="fDateDue" /></div>
+          </div>
+          <div style="margin-top:12px">
+            <label>Catatan Kondisi Barang Sebelum Dipinjam</label>
+            <textarea id="fCondOut" placeholder="Contoh: Proyektor normal, kabel HDMI lengkap, remot ada"></textarea>
+          </div>
+          <div class="actions">
+            <button class="btn primary" type="submit">Kirim Pengajuan</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RIWAYAT & APPROVAL -->
+    <section id="tab-riwayat" class="hidden">
+      <div class="card">
+        <div class="notice">
+          <strong>Catatan Keamanan:</strong> Tombol persetujuan (<em>Setujui / Tolak</em>) hanya aktif pada <strong>Mode Admin</strong>. Untuk proteksi penuh lintas perangkat, hubungkan URL Apps Script/Database di tab <strong>Pengaturan</strong>.
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <div><label>Filter Nama / Kelas Pengguna</label><input id="filterUser" oninput="renderAll()" placeholder="Cari riwayat pengguna..." /></div>
+          <div>
+            <label>Filter Status</label>
+            <select id="filterStatus" onchange="renderAll()">
+              <option value="">Semua</option>
+              <option value="Menunggu">Menunggu</option>
+              <option value="Dipinjam">Dipinjam</option>
+              <option value="Terlambat">Terlambat</option>
+              <option value="Sudah Dikembalikan">Sudah Dikembalikan</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode</th><th>Peminjam</th><th>Barang &amp; Jml</th><th>Jadwal</th><th>Kondisi</th><th>Approval &amp; Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REKAP & CETAK -->
+    <section id="tab-rekap" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Rekap Peminjaman</h3>
+        <div class="row" style="margin-bottom:12px">
+          <div><label>Dari Tanggal</label><input type="date" id="recStart" onchange="renderRecap()" /></div>
+          <div><label>Sampai Tanggal</label><input type="date" id="recEnd" onchange="renderRecap()" /></div>
+          <div><label>Jenis / Kategori Barang</label><select id="recCat" onchange="renderRecap()"></select></div>
+        </div>
+        <div class="actions">
+          <button class="btn" onclick="exportCSV()">Unduh Rekap CSV</button>
+          <button class="btn primary" onclick="printSummary()">Cetak Rekap</button>
+        </div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th><th>Peminjam</th><th>Barang</th><th>Kategori</th><th>Jml</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recapBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section id="tab-pengaturan" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Identitas Sekolah &amp; Petugas</h3>
+        <div class="row">
+          <div><label>Nama Sekolah</label><input id="setSchool" /></div>
+          <div><label>URL Logo (opsional)</label><input id="setLogo" placeholder="https://..." /></div>
+          <div><label>Petugas Pengelola</label><input id="setOfficer" /></div>
+          <div><label>Lokasi Penyimpanan Utama</label><input id="setLocation" /></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div><label>Kategori Barang (pisah koma)</label><input id="setCategories" /></div>
+          <div><label>PIN Admin (lokal)</label><input id="setPin" type="password" /></div>
+          <div><label>Webhook / Apps Script URL (opsional)</label><input id="setApiUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" onclick="saveSettings()">Simpan Pengaturan</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Kelola Barang, Stok &amp; Rusak/Hilang</h3>
+        <div class="row">
+          <div><label>Nama Barang</label><input id="newItemName" placeholder="Contoh: Kabel Roll 20m" /></div>
+          <div><label>Kategori</label><select id="newItemCat"></select></div>
+          <div><label>Lokasi</label><input id="newItemLoc" placeholder="Ruang Sarpras" /></div>
+          <div><label>Stok Awal</label><input type="number" min="0" value="5" id="newItemStock" /></div>
+        </div>
+        <div class="actions">
+          <button class="btn ok" onclick="addItem()">+ Tambah Barang</button>
+        </div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <thead>
+              <tr>
+                <th>Barang</th><th>Kategori</th><th>Lokasi</th><th>Stok</th><th>Rusak/Hilang</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="manageItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Area Cetak Bukti Peminjaman -->
+  <div id="printArea"></div>
+
+  <script>
+    const STORAGE_KEY = 's2p_sarpras_v1';
+    const defaultState = {
+      isAdmin: false,
+      settings: {
+        school: 'SMKN 2 Pelaihari',
+        officer: 'Tim Humas & Sarpras',
+        location: 'Gudang Sarpras SMKN 2 Pelaihari',
+        logo: '',
+        categories: ['Elektronik', 'Audio & Visual', 'Olahraga', 'Perlengkapan'],
+        pin: '1234',
+        apiUrl: ''
+      },
+      items: [
+        { id: 1, name: 'LCD Proyektor Epson', category: 'Audio & Visual', location: 'Ruang Sarpras', stock: 4, damaged: 0 },
+        { id: 2, name: 'Speaker Portable', category: 'Elektronik', location: 'Ruang Humas', stock: 2, damaged: 0 },
+        { id: 3, name: 'Kamera DSLR', category: 'Audio & Visual', location: 'Studio Humas', stock: 3, damaged: 1 },
+        { id: 4, name: 'Bola Voli', category: 'Olahraga', location: 'Gudang Penjas', stock: 6, damaged: 0 }
+      ],
+      loans: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(defaultState), ...parsed, settings: { ...defaultState.settings, ...(parsed.settings || {}) } };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (state.settings.apiUrl) {
+        fetch(state.settings.apiUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ updatedAt: new Date().toISOString(), settings: state.settings, items: state.items, loans: state.loans })
+        }).catch(() => {});
+      }
+    }
+
+    function computeStatus(loan) {
+      if (loan.approval === 'Ditolak') return 'Ditolak';
+      if (loan.approval === 'Menunggu') return 'Menunggu';
+      if (loan.returned) return 'Sudah Dikembalikan';
+      const today = new Date().toISOString().slice(0, 10);
+      return loan.dateDue < today ? 'Terlambat' : 'Dipinjam';
+    }
+
+    function statusBadge(st) {
+      if (st === 'Sudah Dikembalikan') return '<span class="badge ok">Sudah Dikembalikan</span>';
+      if (st === 'Terlambat') return '<span class="badge bad">Terlambat</span>';
+      if (st === 'Ditolak') return '<span class="badge bad">Ditolak</span>';
+      if (st === 'Menunggu') return '<span class="badge warn">Menunggu</span>';
+      return '<span class="badge">Dipinjam</span>';
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + tab));
+      renderAll();
+    }
+
+    function toggleAdminModal() {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        saveState();
+        renderAll();
+        return;
+      }
+      const pin = prompt('Masukkan PIN Admin:');
+      if (pin === null) return;
+      if (pin === state.settings.pin) {
+        state.isAdmin = true;
+        saveState();
+        renderAll();
+      } else {
+        alert('PIN admin salah.');
+      }
+    }
+
+    function submitLoan(e) {
+      e.preventDefault();
+      const itemId = Number(document.getElementById('fItem').value);
+      const qty = Number(document.getElementById('fQty').value);
+      const item = state.items.find(i => i.id === itemId);
+      if (!item || qty > item.stock) return alert('Stok barang tidak mencukupi.');
+
+      const loan = {
+        id: 'PJM-' + Date.now().toString().slice(-6),
+        name: document.getElementById('fName').value.trim(),
+        role: document.getElementById('fRole').value.trim(),
+        phone: document.getElementById('fPhone').value.trim(),
+        itemId: item.id,
+        itemName: item.name,
+        category: item.category,
+        qty,
+        dateOut: document.getElementById('fDateOut').value,
+        dateDue: document.getElementById('fDateDue').value,
+        condOut: document.getElementById('fCondOut').value.trim() || 'Baik',
+        condIn: '',
+        approval: 'Menunggu',
+        returned: false
+      };
+      state.loans.unshift(loan);
+      saveState();
+      e.target.reset();
+      document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
+      alert('Pengajuan terkirim! Menunggu persetujuan admin di tab Riwayat.');
+      switchTab('riwayat');
+    }
+
+    function approveLoan(id, decision) {
+      if (!state.isAdmin) return alert('Hanya admin yang bisa menyetujui atau menolak.');
+      const loan = state.loans.find(l => l.id === id);
+      if (!loan) return;
+      const item = state.items.find(i => i.id === loan.itemId);
+
+      if (decision === 'Disetujui') {
+        if (!item || item.stock < loan.qty) return alert('Stok tidak cukup untuk disetujui.');
+        item.stock -= loan.qty;
+        loan.approval = 'Disetujui';
+      } else {
+        loan.approval = 'Ditolak';
+      }
+      saveState();
+      renderAll();
+    }
+
+    function returnLoan(id) {
+      if (!state.isAdmin) return alert('Hanya admin yang bisa memproses pengembalian.');
+      const loan = state.loans.find(l => l.id === id);
+      if (!loan || loan.returned || loan.approval !== 'Disetujui') return;
+      const condIn = prompt('Catatan kondisi barang setelah dikembalikan:', 'Baik & lengkap');
+      if (condIn === null) return;
+      const damagedAdd = Number(prompt('Jumlah barang rusak/hilang saat kembali (0 jika normal):', '0') || 0);
+      const item = state.items.find(i => i.id === loan.itemId);
+
+      loan.returned = true;
+      loan.condIn = condIn;
+      if (item) {
+        const safeDamaged = Math.max(0, Math.min(loan.qty, damagedAdd));
+        item.damaged += safeDamaged;
+        item.stock += (loan.qty - safeDamaged);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function printReceipt(id) {
+      const loan = state.loans.find(l => l.id === id);
+      if (!loan) return;
+      const st = computeStatus(loan);
+      document.getElementById('printArea').innerHTML = `
+        <h2>BUKTI PEMINJAMAN BARANG — ${escapeHtml(state.settings.school)}</h2>
+        <p><strong>Kode:</strong> ${loan.id} | <strong>Status:</strong> ${st} | <strong>Petugas:</strong> ${escapeHtml(state.settings.officer)}</p>
+        <table>
+          <tr><th>Peminjam</th><td>${escapeHtml(loan.name)} (${escapeHtml(loan.role)})</td></tr>
+          <tr><th>Kontak</th><td>${escapeHtml(loan.phone)}</td></tr>
+          <tr><th>Barang &amp; Jumlah</th><td>${escapeHtml(loan.itemName)} (${loan.qty} unit)</td></tr>
+          <tr><th>Tanggal Pinjam</th><td>${loan.dateOut}</td></tr>
+          <tr><th>Rencana Kembali</th><td>${loan.dateDue}</td></tr>
+          <tr><th>Kondisi Sebelum</th><td>${escapeHtml(loan.condOut)}</td></tr>
+          <tr><th>Kondisi Sesudah</th><td>${escapeHtml(loan.condIn || '-')}</td></tr>
+        </table>
+      `;
+      window.print();
+    }
+
+    function printSummary() {
+      const rows = document.getElementById('recapBody').innerHTML;
+      document.getElementById('printArea').innerHTML = `
+        <h2>REKAP PEMINJAMAN — ${escapeHtml(state.settings.school)}</h2>
+        <table><thead><tr><th>Tanggal</th><th>Peminjam</th><th>Barang</th><th>Kategori</th><th>Jml</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+      `;
+      window.print();
+    }
+
+    function exportCSV() {
+      const headers = ['Kode','Nama','Kelas/Jabatan','Kontak','Barang','Kategori','Jumlah','TglPinjam','TglKembali','Approval','Status','KondisiAwal','KondisiAkhir'];
+      const lines = [headers.join(',')];
+      for (const l of state.loans) {
+        const vals = [l.id, l.name, l.role, l.phone, l.itemName, l.category, l.qty, l.dateOut, l.dateDue, l.approval, computeStatus(l), l.condOut, l.condIn];
+        lines.push(vals.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rekap-sarpras-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    function saveSettings() {
+      if (!state.isAdmin) return alert('Aktifkan Mode Admin untuk mengubah pengaturan.');
+      state.settings.school = document.getElementById('setSchool').value.trim() || 'SMKN 2 Pelaihari';
+      state.settings.logo = document.getElementById('setLogo').value.trim();
+      state.settings.officer = document.getElementById('setOfficer').value.trim();
+      state.settings.location = document.getElementById('setLocation').value.trim();
+      state.settings.categories = document.getElementById('setCategories').value.split(',').map(s => s.trim()).filter(Boolean);
+      state.settings.pin = document.getElementById('setPin').value.trim() || '1234';
+      state.settings.apiUrl = document.getElementById('setApiUrl').value.trim();
+      saveState();
+      renderAll();
+      alert('Pengaturan tersimpan.');
+    }
+
+    function addItem() {
+      if (!state.isAdmin) return alert('Aktifkan Mode Admin untuk menambah barang.');
+      const name = document.getElementById('newItemName').value.trim();
+      if (!name) return;
+      state.items.push({
+        id: Date.now(),
+        name,
+        category: document.getElementById('newItemCat').value,
+        location: document.getElementById('newItemLoc').value.trim() || state.settings.location,
+        stock: Math.max(0, Number(document.getElementById('newItemStock').value || 0)),
+        damaged: 0
+      });
+      document.getElementById('newItemName').value = '';
+      saveState();
+      renderAll();
+    }
+
+    function adjustStock(id, delta) {
+      if (!state.isAdmin) return alert('Aktifkan Mode Admin.');
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.stock = Math.max(0, item.stock + delta);
+      saveState();
+      renderAll();
+    }
+
+    function adjustDamaged(id, delta) {
+      if (!state.isAdmin) return alert('Aktifkan Mode Admin.');
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.damaged = Math.max(0, item.damaged + delta);
+      saveState();
+      renderAll();
+    }
+
+    function renderRecap() {
+      const start = document.getElementById('recStart').value;
+      const end = document.getElementById('recEnd').value;
+      const cat = document.getElementById('recCat').value;
+      const rows = state.loans.filter(l => {
+        if (start && l.dateOut < start) return false;
+        if (end && l.dateOut > end) return false;
+        if (cat && l.category !== cat) return false;
+        return true;
+      });
+      document.getElementById('recapBody').innerHTML = rows.length ? rows.map(l => `
+        <tr>
+          <td>${l.dateOut}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
+          <td>${escapeHtml(l.category)}</td><td>${l.qty}</td><td>${statusBadge(computeStatus(l))}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="6">Tidak ada data rekap.</td></tr>';
+    }
+
+    function renderAll() {
+      document.getElementById('schoolTitle').textContent = state.settings.school;
+      document.getElementById('schoolSub').textContent = `${state.settings.officer} • ${state.settings.location}`;
+      const logoBox = document.getElementById('logoBox');
+      logoBox.innerHTML = state.settings.logo ? `<img src="${escapeHtml(state.settings.logo)}" alt="Logo" />` : 'S2P';
+
+      const admBadge = document.getElementById('adminStatus');
+      const admBtn = document.getElementById('btnToggleAdmin');
+      admBadge.textContent = state.isAdmin ? 'Mode: Admin' : 'Mode: Peminjam';
+      admBadge.className = 'badge ' + (state.isAdmin ? 'ok' : '');
+      admBtn.textContent = state.isAdmin ? 'Keluar Admin' : 'Login Admin';
+
+      const activeLoans = state.loans.filter(l => ['Dipinjam','Terlambat'].includes(computeStatus(l)));
+      const pendingLoans = state.loans.filter(l => l.approval === 'Menunggu');
+      const totalStock = state.items.reduce((a,b) => a + b.stock, 0);
+      const totalDamaged = state.items.reduce((a,b) => a + b.damaged, 0);
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="card"><div class="sub">Stok Tersedia</div><div class="stat-num">${totalStock}</div></div>
+        <div class="card"><div class="sub">Menunggu Approval</div><div class="stat-num">${pendingLoans.length}</div></div>
+        <div class="card"><div class="sub">Sedang Dipinjam</div><div class="stat-num">${activeLoans.length}</div></div>
+        <div class="card"><div class="sub">Rusak / Hilang</div><div class="stat-num">${totalDamaged}</div></div>
+      `;
+
+      document.getElementById('reminderBody').innerHTML = activeLoans.length ? activeLoans.map(l => `
+        <tr>
+          <td>${l.id}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
+          <td>${l.qty}</td><td>${l.dateDue}</td><td>${statusBadge(computeStatus(l))}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="6">Tidak ada barang yang belum dikembalikan.</td></tr>';
+
+      document.getElementById('itemsBody').innerHTML = state.items.map(i => `
+        <tr>
+          <td>${escapeHtml(i.name)}</td><td>${escapeHtml(i.category)}</td><td>${escapeHtml(i.location)}</td>
+          <td>${i.stock}</td><td>${i.damaged}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('fItem').innerHTML = state.items.map(i =>
+        `<option value="${i.id}">${escapeHtml(i.name)} (Stok: ${i.stock})</option>`
+      ).join('');
+
+      const qUser = (document.getElementById('filterUser')?.value || '').toLowerCase();
+      const qStatus = document.getElementById('filterStatus')?.value || '';
+      const filtered = state.loans.filter(l => {
+        const st = computeStatus(l);
+        if (qStatus && st !== qStatus) return false;
+        if (qUser && !`${l.name} ${l.role} ${l.itemName}`.toLowerCase().includes(qUser)) return false;
+        return true;
+      });
+
+      document.getElementById('historyBody').innerHTML = filtered.length ? filtered.map(l => {
+        const st = computeStatus(l);
+        const adminControls = state.isAdmin ? `
+          ${l.approval === 'Menunggu' ? `
+            <button class="btn ok" onclick="approveLoan('${l.id}','Disetujui')">Setujui</button>
+            <button class="btn bad" onclick="approveLoan('${l.id}','Ditolak')">Tolak</button>
+          ` : ''}
+          ${(l.approval === 'Disetujui' && !l.returned) ? `
+            <button class="btn warn" onclick="returnLoan('${l.id}')">Kembalikan</button>
+          ` : ''}
+        ` : '<span class="sub">Khusus Admin</span>';
+
+        return `
+          <tr>
+            <td>${l.id}</td>
+            <td><strong>${escapeHtml(l.name)}</strong><br><span class="sub">${escapeHtml(l.role)} • ${escapeHtml(l.phone)}</span></td>
+            <td>${escapeHtml(l.itemName)} <strong>(${l.qty})</strong></td>
+            <td>Pinjam: ${l.dateOut}<br>Kembali: ${l.dateDue}</td>
+            <td>Awal: ${escapeHtml(l.condOut)}<br>Akhir: ${escapeHtml(l.condIn || '-')}</td>
+            <td>
+              ${statusBadge(st)}
+              <div class="actions" style="margin-top:6px">
+                ${adminControls}
+                <button class="btn" onclick="printReceipt('${l.id}')">Cetak Bukti</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="6">Belum ada riwayat peminjaman.</td></tr>';
+
+      // Pengaturan & dropdown kategori
+      document.getElementById('setSchool').value = state.settings.school;
+      document.getElementById('setLogo').value = state.settings.logo;
+      document.getElementById('setOfficer').value = state.settings.officer;
+      document.getElementById('setLocation').value = state.settings.location;
+      document.getElementById('setCategories').value = state.settings.categories.join(', ');
+      document.getElementById('setPin').value = state.settings.pin;
+      document.getElementById('setApiUrl').value = state.settings.apiUrl;
+
+      const catOpts = state.settings.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      document.getElementById('newItemCat').innerHTML = catOpts;
+      const recCat = document.getElementById('recCat');
+      const prevCat = recCat.value;
+      recCat.innerHTML = `<option value="">Semua Kategori</option>` + catOpts;
+      recCat.value = prevCat;
+
+      document.getElementById('manageItemsBody').innerHTML = state.items.map(i => `
+        <tr>
+          <td>${escapeHtml(i.name)}</td><td>${escapeHtml(i.category)}</td><td>${escapeHtml(i.location)}</td>
+          <td>${i.stock}</td><td>${i.damaged}</td>
+          <td>
+            <button class="btn" onclick="adjustStock(${i.id},1)">+Stok</button>
+            <button class="btn" onclick="adjustStock(${i.id},-1)">-Stok</button>
+            <button class="btn warn" onclick="adjustDamaged(${i.id},1)">+Rusak</button>
+          </td>
+        </tr>
+      `).join('');
+
+      renderRecap();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
+    renderAll();
+  </script>
+</body>
+</html>
