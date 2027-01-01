@@ -27,6 +27,7 @@
     .btn.err { background: rgba(239,68,68,0.18); color: #f87171; border-color: rgba(239,68,68,0.5); }
     .panel { display: none; }
     .panel.active { display: block; }
+    .hidden { display: none !important; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
     .stat { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
     .filters { display: grid; grid-template-columns: 1fr 220px; gap: 10px; margin-bottom: 12px; }
@@ -61,9 +62,9 @@
       </div>
       <div class="chips">
         <span id="connChip" class="chip">Belum Terhubung</span>
-        <span id="modeChip" class="chip">Mode: Admin</span>
+        <span id="modeChip" class="chip">Mode: User</span>
         <button onclick="syncData()">Sinkronkan</button>
-        <button onclick="toggleAdmin()">Toggle Admin</button>
+        <button id="adminToggleBtn" onclick="toggleAdmin()">Masuk Admin</button>
       </div>
     </header>
 
@@ -72,7 +73,7 @@
       <button data-tab="form">Form Pinjam</button>
       <button data-tab="riwayat">Riwayat &amp; Approval</button>
       <button data-tab="rekap">Rekap &amp; Cetak</button>
-      <button data-tab="pengaturan">Pengaturan</button>
+      <button id="navSettings" class="hidden" data-tab="pengaturan">Pengaturan</button>
     </nav>
 
     <section id="tab-dashboard" class="panel active">
@@ -159,30 +160,69 @@
 
   <script>
     const KEY_URL = "s2p_clean_url";
-    const KEY_ADMIN = "s2p_clean_admin";
+    const KEY_ADMIN_PIN = "s2p_admin_pin";
     let loans = [];
     let inventory = [];
 
     const getUrl = () => localStorage.getItem(KEY_URL) || "";
-    const isAdmin = () => localStorage.getItem(KEY_ADMIN) !== "0";
+    const getAdminPin = () => sessionStorage.getItem(KEY_ADMIN_PIN) || "";
+    const isAdmin = () => Boolean(getAdminPin());
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 
+    function switchTab(tabName) {
+      if (tabName === "pengaturan" && !isAdmin()) tabName = "dashboard";
+      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+    }
+
     document.querySelectorAll(".nav button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-      });
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    function toggleAdmin() {
-      localStorage.setItem(KEY_ADMIN, isAdmin() ? "0" : "1");
-      document.getElementById("modeChip").textContent = "Mode: " + (isAdmin() ? "Admin" : "User");
+    function syncAdminUi() {
+      const admin = isAdmin();
+      document.getElementById("modeChip").textContent = "Mode: " + (admin ? "Admin" : "User");
+      document.getElementById("adminToggleBtn").textContent = admin ? "Keluar Admin" : "Masuk Admin";
+      document.getElementById("navSettings").classList.toggle("hidden", !admin);
+      if (!admin && document.getElementById("tab-pengaturan").classList.contains("active")) {
+        switchTab("dashboard");
+      }
       renderLoans();
     }
 
+    async function toggleAdmin() {
+      if (isAdmin()) {
+        sessionStorage.removeItem(KEY_ADMIN_PIN);
+        syncAdminUi();
+        return;
+      }
+
+      const url = getUrl();
+      if (!url) return alert("URL Web App belum diatur.");
+
+      const inputPin = prompt("Masukkan sandi admin Sarpras:");
+      if (!inputPin) return;
+
+      const pin = inputPin.trim();
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "verify_pin", pin })
+        });
+        const json = await res.json();
+        if (!json.ok || !json.verified) {
+          return alert(json.error || "Sandi admin salah.");
+        }
+        sessionStorage.setItem(KEY_ADMIN_PIN, pin);
+        syncAdminUi();
+      } catch {
+        alert("Gagal memverifikasi sandi admin.");
+      }
+    }
+
     function saveUrl() {
+      if (!isAdmin()) return alert("Hanya Admin yang dapat mengubah URL Web App.");
       localStorage.setItem(KEY_URL, document.getElementById("cfgUrl").value.trim());
       syncData();
     }
@@ -327,10 +367,23 @@
 
     async function setStatus(kode, status) {
       const url = getUrl();
+      const pin = getAdminPin();
       if (!url) return alert("Atur URL Web App di Pengaturan.");
-      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "update_status", kode, status }) });
+      if (!pin) return alert("Masuk ke Mode Admin dengan sandi terlebih dahulu.");
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "update_status", kode, status, pin })
+      });
       const json = await res.json();
-      if (!json.ok) return alert(json.error || "Gagal update");
+      if (!json.ok) {
+        if ((json.error || "").toLowerCase().includes("sandi")) {
+          sessionStorage.removeItem(KEY_ADMIN_PIN);
+          syncAdminUi();
+        }
+        return alert(json.error || "Gagal update");
+      }
       await syncData();
     }
 
@@ -361,7 +414,7 @@
       if (!json.ok) return alert(json.error || "Gagal kirim");
       e.target.reset();
       await syncData();
-      document.querySelector('.nav button[data-tab="riwayat"]').click();
+      switchTab("riwayat");
     });
 
     function exportCsv() {
@@ -374,7 +427,7 @@
     }
 
     document.getElementById("cfgUrl").value = getUrl();
-    document.getElementById("modeChip").textContent = "Mode: " + (isAdmin() ? "Admin" : "User");
+    syncAdminUi();
     syncData();
   </script>
 </body>
