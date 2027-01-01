@@ -160,11 +160,12 @@
 
   <script>
     const KEY_URL = "s2p_clean_url";
+    const DEFAULT_EXEC_URL = "https://script.google.com/macros/s/ISI_DEPLOYMENT_ID_ANDA/exec";
     const KEY_ADMIN_PIN = "s2p_admin_pin";
     let loans = [];
     let inventory = [];
 
-    const getUrl = () => localStorage.getItem(KEY_URL) || "";
+    const getUrl = () => (localStorage.getItem(KEY_URL) || DEFAULT_EXEC_URL || "").trim();
     const getAdminPin = () => sessionStorage.getItem(KEY_ADMIN_PIN) || "";
     const isAdmin = () => Boolean(getAdminPin());
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
@@ -198,7 +199,9 @@
       }
 
       const url = getUrl();
-      if (!url) return alert("URL Web App belum diatur.");
+      if (!url || url.includes("ISI_DEPLOYMENT_ID_ANDA")) {
+        return alert("URL Web App belum diatur.");
+      }
 
       const inputPin = prompt("Masukkan sandi admin Sarpras:");
       if (!inputPin) return;
@@ -254,7 +257,11 @@
     async function syncData() {
       const url = getUrl();
       const chip = document.getElementById("connChip");
-      if (!url) { chip.textContent = "URL Belum Diatur"; chip.className = "chip"; return; }
+      if (!url || url.includes("ISI_DEPLOYMENT_ID_ANDA")) {
+        chip.textContent = "URL Belum Diatur";
+        chip.className = "chip";
+        return;
+      }
       try {
         const res = await fetch(url);
         const json = await res.json();
