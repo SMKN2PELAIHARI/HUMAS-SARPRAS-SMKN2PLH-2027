@@ -6,835 +6,372 @@
   <title>Peminjaman Barang Sekolah — SMKN 2 Pelaihari</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #121c30;
-      --card-2: #182540;
-      --text: #eef3fb;
-      --muted: #9fb0cc;
-      --accent: #14b8a6;
-      --accent-2: #0ea5e9;
-      --ok: #22c55e;
+      --bg: #070d19;
+      --card: #0f1b2d;
+      --card-2: #15253d;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --ok: #10b981;
       --warn: #f59e0b;
-      --bad: #ef4444;
-      --border: rgba(255,255,255,0.10);
-      --radius: 14px;
+      --err: #ef4444;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: radial-gradient(circle at top, #152a4a 0%, var(--bg) 55%);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(14,165,233,0.16), transparent 40%), var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      padding: 24px 16px 64px;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
     header {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px 18px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
+      margin-bottom: 16px;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .logo-box {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-weight: 800; color: #06202a;
-      overflow: hidden; flex-shrink: 0;
+    .logo {
+      width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+      font-weight: 800; background: linear-gradient(135deg, var(--ok), var(--accent)); color: #04131d;
     }
-    .logo-box img { width: 100%; height: 100%; object-fit: cover; }
-    h1 { margin: 0; font-size: 1.15rem; }
-    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
-    .admin-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .badge {
-      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
-      border: 1px solid var(--border); background: var(--card-2);
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip { font-size: 0.78rem; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card-2); }
+    .chip.ok { color: #34d399; border-color: rgba(16,185,129,0.45); }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .nav button, .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
     }
-    .badge.ok { color: #86efac; border-color: rgba(34,197,94,.35); }
-    .badge.warn { color: #fde68a; border-color: rgba(245,158,11,.35); }
-    .badge.bad { color: #fca5a5; border-color: rgba(239,68,68,.35); }
-
-    nav {
-      display: flex; gap: 8px; overflow-x: auto; margin: 16px 0; padding-bottom: 4px;
+    .nav button.active { background: var(--accent); color: #04131d; border-color: transparent; }
+    .btn.ok { background: rgba(16,185,129,0.18); color: #34d399; border-color: rgba(16,185,129,0.45); }
+    .btn.err { background: rgba(239,68,68,0.18); color: #f87171; border-color: rgba(239,68,68,0.45); }
+    .btn.primary { background: linear-gradient(135deg, var(--ok), var(--accent)); color: #04131d; border: 0; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .stat-val { font-size: 1.6rem; font-weight: 800; margin-top: 4px; }
+    .filters { display: grid; grid-template-columns: 1fr 240px; gap: 10px; margin-bottom: 14px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #08111e; color: var(--text); font-size: 0.9rem;
     }
-    nav button {
-      background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
-      white-space: nowrap;
-    }
-    nav button.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #051822; border-color: transparent;
-    }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
-    }
-    .stat-num { font-size: 1.6rem; font-weight: 800; margin-top: 4px; }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
-      font-size: 0.94rem;
-    }
-    textarea { min-height: 70px; resize: vertical; }
-    .btn {
-      padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--card-2); color: var(--text); cursor: pointer; font-weight: 600;
-      font-size: 0.88rem;
-    }
-    .btn.primary { background: var(--accent); color: #051822; border-color: transparent; }
-    .btn.ok { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.4); }
-    .btn.warn { background: rgba(245,158,11,.18); color: #fde68a; border-color: rgba(245,158,11,.4); }
-    .btn.bad { background: rgba(239,68,68,.18); color: #fca5a5; border-color: rgba(239,68,68,.4); }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 5px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td {
-      padding: 10px 8px; border-bottom: 1px solid var(--border);
-      text-align: left; vertical-align: top;
+    th, td { padding: 11px 10px; border-bottom: 1px solid rgba(148,163,184,0.12); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      margin-bottom: 6px; border: 1px solid transparent;
     }
-    th { color: var(--muted); font-weight: 600; }
-    .hidden { display: none !important; }
-    .notice {
-      padding: 10px 12px; border-radius: 10px; font-size: 0.86rem;
-      background: rgba(14,165,233,.12); border: 1px solid rgba(14,165,233,.35);
-      color: #bae6fd; margin-bottom: 12px;
-    }
-
-    #printArea { display: none; }
-    @media print {
-      body { background: #fff; color: #000; }
-      header, nav, .wrap > section, .no-print { display: none !important; }
-      #printArea {
-        display: block !important; padding: 24px; font-family: Arial, sans-serif;
-      }
-      #printArea table { border-collapse: collapse; width: 100%; margin-top: 12px; }
-      #printArea th, #printArea td { border: 1px solid #333; padding: 8px; color: #000; }
-    }
+    .st-menunggu { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.45); }
+    .st-dipinjam { background: rgba(16,185,129,0.18); color: #34d399; border-color: rgba(16,185,129,0.5); }
+    .st-ditolak { background: rgba(239,68,68,0.18); color: #f87171; border-color: rgba(239,68,68,0.5); }
+    .st-kembali { background: rgba(148,163,184,0.18); color: #cbd5e1; border-color: rgba(148,163,184,0.4); }
+    .actions { display: flex; flex-direction: column; gap: 6px; min-width: 110px; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    @media print { .nav, .chips, .filters, .actions, header button { display: none !important; } }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div class="brand">
-        <div class="logo-box" id="logoBox">S2P</div>
+        <div class="logo">S2P</div>
         <div>
-          <h1 id="schoolTitle">SMKN 2 Pelaihari</h1>
-          <div class="sub" id="schoolSub">Peminjaman Barang Sekolah • Sarana &amp; Prasarana</div>
+          <h1>SMKN 2 Pelaihari</h1>
+          <div class="muted">Tim Humas &amp; Sarpras • Gudang Sarpras SMKN 2 Pelaihari</div>
         </div>
       </div>
-      <div class="admin-bar">
-        <span class="badge" id="syncStatus">Mode: Lokal</span>
-        <span class="badge" id="adminStatus">Mode: Peminjam</span>
-        <button class="btn" onclick="fetchRemoteState()">Sinkronkan</button>
-        <button class="btn" id="btnToggleAdmin" onclick="toggleAdminModal()">Login Admin</button>
+      <div class="chips">
+        <span id="connChip" class="chip">Memuat...</span>
+        <span id="modeChip" class="chip">Mode: Admin</span>
+        <button class="btn" onclick="syncData()">Sinkronkan</button>
+        <button class="btn" onclick="toggleAdmin()">Toggle Admin</button>
       </div>
     </header>
 
-    <nav id="tabs">
-      <button class="active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
-      <button data-tab="pinjam" onclick="switchTab('pinjam')">Form Pinjam</button>
-      <button data-tab="riwayat" onclick="switchTab('riwayat')">Riwayat &amp; Approval</button>
-      <button data-tab="rekap" onclick="switchTab('rekap')">Rekap &amp; Cetak</button>
-      <button data-tab="pengaturan" onclick="switchTab('pengaturan')">Pengaturan</button>
+    <nav class="nav">
+      <button class="active" data-tab="dashboard">Dashboard</button>
+      <button data-tab="form">Form Pinjam</button>
+      <button data-tab="riwayat">Riwayat &amp; Approval</button>
+      <button data-tab="rekap">Rekap &amp; Cetak</button>
+      <button data-tab="pengaturan">Pengaturan</button>
     </nav>
 
-    <!-- DASHBOARD -->
-    <section id="tab-dashboard">
-      <div class="grid" id="statsGrid"></div>
-
-      <div class="card">
-        <h3 style="margin-top:0">Pengingat Barang Belum Dikembalikan / Terlambat</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kode</th><th>Peminjam</th><th>Barang</th><th>Jml</th><th>Rencana Kembali</th><th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="reminderBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin-top:0">Daftar Barang &amp; Stok</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Barang</th><th>Kategori</th><th>Lokasi</th><th>Stok Tersedia</th><th>Rusak/Hilang</th>
-              </tr>
-            </thead>
-            <tbody id="itemsBody"></tbody>
-          </table>
-        </div>
+    <section id="tab-dashboard" class="panel active">
+      <div class="grid-4">
+        <div class="card"><div class="muted">Total Pengajuan</div><div id="statTotal" class="stat-val">0</div></div>
+        <div class="card"><div class="muted">Menunggu</div><div id="statWait" class="stat-val">0</div></div>
+        <div class="card"><div class="muted">Dipinjam / Disetujui</div><div id="statOk" class="stat-val">0</div></div>
+        <div class="card"><div class="muted">Ditolak / Kembali</div><div id="statDone" class="stat-val">0</div></div>
       </div>
     </section>
 
-    <!-- FORM PINJAM -->
-    <section id="tab-pinjam" class="hidden">
-      <div class="card">
-        <h3 style="margin-top:0">Ajukan Peminjaman Barang</h3>
-        <form id="loanForm" onsubmit="submitLoan(event)">
-          <div class="row">
-            <div><label>Nama Peminjam *</label><input required id="fName" placeholder="Contoh: Budi Santoso" /></div>
-            <div><label>Kelas / Jabatan *</label><input required id="fRole" placeholder="Contoh: XII TKJ 1 / Guru" /></div>
-            <div><label>Nomor Kontak (WA) *</label><input required id="fPhone" placeholder="08xxxxxxxxxx" /></div>
-          </div>
-          <div class="row" style="margin-top:12px">
-            <div><label>Pilih Barang *</label><select required id="fItem"></select></div>
-            <div><label>Jumlah Dipinjam *</label><input type="number" min="1" value="1" required id="fQty" /></div>
-            <div><label>Tanggal Pinjam *</label><input type="date" required id="fDateOut" /></div>
-            <div><label>Rencana Kembali *</label><input type="date" required id="fDateDue" /></div>
-          </div>
-          <div style="margin-top:12px">
-            <label>Catatan Kondisi Barang Sebelum Dipinjam</label>
-            <textarea id="fCondOut" placeholder="Contoh: Proyektor normal, kabel HDMI lengkap, remot ada"></textarea>
-          </div>
-          <div class="actions">
-            <button class="btn primary" type="submit">Kirim Pengajuan</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- RIWAYAT & APPROVAL -->
-    <section id="tab-riwayat" class="hidden">
-      <div class="card">
-        <div class="notice">
-          <strong>Catatan Keamanan:</strong> Persetujuan (<em>Setujui / Tolak</em>) dan pengembalian divalidasi oleh server Apps Script saat URL Web App aktif.
-        </div>
-        <div class="row" style="margin-bottom:12px">
-          <div><label>Filter Nama / Kelas Pengguna</label><input id="filterUser" oninput="renderAll()" placeholder="Cari riwayat pengguna..." /></div>
+    <section id="tab-form" class="panel">
+      <form id="loanForm" class="card">
+        <h2 style="font-size:1.05rem; margin-bottom:6px;">Form Peminjaman Barang</h2>
+        <div class="form-grid">
+          <div><label>Nama Peminjam</label><input id="fNama" required placeholder="Contoh: ANI" /></div>
+          <div><label>Kelas / Unit</label><input id="fKelas" required placeholder="Contoh: XII TKJ / TAS" /></div>
+          <div><label>No. WhatsApp</label><input id="fWa" required placeholder="6282251846507" /></div>
           <div>
-            <label>Filter Status</label>
-            <select id="filterStatus" onchange="renderAll()">
-              <option value="">Semua</option>
-              <option value="Menunggu">Menunggu</option>
-              <option value="Dipinjam">Dipinjam</option>
-              <option value="Terlambat">Terlambat</option>
-              <option value="Sudah Dikembalikan">Sudah Dikembalikan</option>
-              <option value="Ditolak">Ditolak</option>
+            <label>Nama Barang</label>
+            <select id="fBarang">
+              <option>Proyektor / LCD &amp; HDMI</option>
+              <option>Sound System Portable</option>
+              <option>Kamera &amp; Tripod</option>
+              <option>Mic Wireless</option>
+              <option>Kabel Roll</option>
             </select>
           </div>
+          <div><label>Jumlah</label><input id="fJumlah" type="number" min="1" value="1" required /></div>
+          <div><label>Tanggal Pinjam</label><input id="fTglPinjam" type="date" required /></div>
+          <div><label>Tanggal Kembali</label><input id="fTglKembali" type="date" required /></div>
+          <div><label>Kondisi Awal</label><input id="fKondisiAwal" value="Baik" /></div>
+        </div>
+        <button class="btn primary" style="margin-top:16px;" type="submit">Kirim Pengajuan</button>
+      </form>
+    </section>
+
+    <section id="tab-riwayat" class="panel">
+      <div class="card">
+        <div class="filters">
+          <input id="qSearch" placeholder="Cari nama, kelas, atau kode..." oninput="renderTable()" />
+          <select id="qStatus" onchange="renderTable()">
+            <option value="">Semua Status</option>
+            <option value="Menunggu">Menunggu</option>
+            <option value="Dipinjam">Dipinjam</option>
+            <option value="Sudah Dikembalikan">Sudah Dikembalikan</option>
+            <option value="Ditolak">Ditolak</option>
+          </select>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Kode</th><th>Peminjam</th><th>Barang &amp; Jml</th><th>Jadwal</th><th>Kondisi</th><th>Approval &amp; Aksi</th>
+                <th>Kode</th>
+                <th>Peminjam</th>
+                <th>Barang &amp; Jml</th>
+                <th>Jadwal</th>
+                <th>Kondisi</th>
+                <th>Approval &amp; Aksi</th>
               </tr>
             </thead>
-            <tbody id="historyBody"></tbody>
+            <tbody id="riwayatBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- REKAP & CETAK -->
-    <section id="tab-rekap" class="hidden">
+    <section id="tab-rekap" class="panel">
       <div class="card">
-        <h3 style="margin-top:0">Rekap Peminjaman</h3>
-        <div class="row" style="margin-bottom:12px">
-          <div><label>Dari Tanggal</label><input type="date" id="recStart" onchange="renderRecap()" /></div>
-          <div><label>Sampai Tanggal</label><input type="date" id="recEnd" onchange="renderRecap()" /></div>
-          <div><label>Jenis / Kategori Barang</label><select id="recCat" onchange="renderRecap()"></select></div>
-        </div>
-        <div class="actions">
-          <button class="btn" onclick="exportCSV()">Unduh Rekap CSV</button>
-          <button class="btn primary" onclick="printSummary()">Cetak Rekap</button>
-        </div>
-        <div class="table-wrap" style="margin-top:14px">
-          <table>
-            <thead>
-              <tr>
-                <th>Tanggal</th><th>Peminjam</th><th>Barang</th><th>Kategori</th><th>Jml</th><th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="recapBody"></tbody>
-          </table>
-        </div>
+        <p class="muted" style="margin-bottom:12px;">Cetak rekap peminjaman atau unduh CSV untuk arsip Humas &amp; Sarpras.</p>
+        <button class="btn primary" onclick="window.print()">Cetak Halaman</button>
+        <button class="btn" onclick="exportCsv()">Unduh CSV</button>
       </div>
     </section>
 
-    <!-- PENGATURAN -->
-    <section id="tab-pengaturan" class="hidden">
+    <section id="tab-pengaturan" class="panel">
       <div class="card">
-        <h3 style="margin-top:0">Identitas Sekolah &amp; Petugas</h3>
-        <div class="row">
-          <div><label>Nama Sekolah</label><input id="setSchool" /></div>
-          <div><label>URL Logo (opsional)</label><input id="setLogo" placeholder="https://..." /></div>
-          <div><label>Petugas Pengelola</label><input id="setOfficer" /></div>
-          <div><label>Lokasi Penyimpanan Utama</label><input id="setLocation" /></div>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <div><label>Kategori Barang (pisah koma)</label><input id="setCategories" /></div>
-          <div><label>PIN Admin (fallback lokal)</label><input id="setPin" type="password" /></div>
-          <div><label>Apps Script Web App URL (/exec)</label><input id="setApiUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
-        </div>
-        <div class="actions">
-          <button class="btn primary" onclick="saveSettings()">Simpan Pengaturan</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin-top:0">Kelola Barang, Stok &amp; Rusak/Hilang</h3>
-        <div class="row">
-          <div><label>Nama Barang</label><input id="newItemName" placeholder="Contoh: Kabel Roll 20m" /></div>
-          <div><label>Kategori</label><select id="newItemCat"></select></div>
-          <div><label>Lokasi</label><input id="newItemLoc" placeholder="Ruang Sarpras" /></div>
-          <div><label>Stok Awal</label><input type="number" min="0" value="5" id="newItemStock" /></div>
-        </div>
-        <div class="actions">
-          <button class="btn ok" onclick="addItem()">+ Tambah Barang</button>
-        </div>
-        <div class="table-wrap" style="margin-top:14px">
-          <table>
-            <thead>
-              <tr>
-                <th>Barang</th><th>Kategori</th><th>Lokasi</th><th>Stok</th><th>Rusak/Hilang</th><th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="manageItemsBody"></tbody>
-          </table>
-        </div>
+        <label>URL Web App Google Apps Script</label>
+        <input id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+        <button class="btn primary" style="margin-top:12px;" onclick="saveUrl()">Simpan &amp; Sinkronkan</button>
       </div>
     </section>
   </div>
 
-  <div id="printArea"></div>
-
   <script>
-    const STORAGE_KEY = 's2p_sarpras_v1';
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyw1ixNzuIwrQS6JLGepjqXjWIG_9_NsKo4xaMNI4IbwGGd7PJ-IMuNpFfQQBQ0EEYq/exec'; // Opsional: isi 'https://script.google.com/macros/s/.../exec'
-    let adminPinSession = '';
+    const KEY_URL = "s2p_webapp_url_v1";
+    const KEY_ADMIN = "s2p_admin_v1";
+    let rows = [];
 
-    const defaultState = {
-      isAdmin: false,
-      settings: {
-        school: 'SMKN 2 Pelaihari',
-        officer: 'Tim Humas & Sarpras',
-        location: 'Gudang Sarpras SMKN 2 Pelaihari',
-        logo: '',
-        categories: ['Elektronik', 'Audio & Visual', 'Olahraga', 'Perlengkapan'],
-        pin: '1234',
-        apiUrl: DEFAULT_API_URL
-      },
-      items: [
-        { id: 1, name: 'LCD Proyektor Epson', category: 'Audio & Visual', location: 'Ruang Sarpras', stock: 4, damaged: 0 },
-        { id: 2, name: 'Speaker Portable', category: 'Elektronik', location: 'Ruang Humas', stock: 2, damaged: 0 },
-        { id: 3, name: 'Kamera DSLR', category: 'Audio & Visual', location: 'Studio Humas', stock: 3, damaged: 1 },
-        { id: 4, name: 'Bola Voli', category: 'Olahraga', location: 'Gudang Penjas', stock: 6, damaged: 0 }
-      ],
-      loans: []
-    };
+    function getUrl() { return localStorage.getItem(KEY_URL) || ""; }
+    function isAdmin() { return localStorage.getItem(KEY_ADMIN) !== "0"; }
 
-    let state = loadState();
-
-    function getApiUrl() {
-      return (state.settings?.apiUrl || DEFAULT_API_URL || '').trim();
+    function toggleAdmin() {
+      localStorage.setItem(KEY_ADMIN, isAdmin() ? "0" : "1");
+      document.getElementById("modeChip").textContent = "Mode: " + (isAdmin() ? "Admin" : "User");
+      renderTable();
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        const parsed = JSON.parse(raw);
-        return {
-          ...structuredClone(defaultState),
-          ...parsed,
-          settings: { ...defaultState.settings, ...(parsed.settings || {}) }
-        };
-      } catch {
-        return structuredClone(defaultState);
-      }
+    function saveUrl() {
+      const val = document.getElementById("cfgUrl").value.trim();
+      localStorage.setItem(KEY_URL, val);
+      syncData();
     }
 
-    function saveLocalState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function setSyncBadge(text, mode = '') {
-      const el = document.getElementById('syncStatus');
-      if (!el) return;
-      el.textContent = text;
-      el.className = 'badge ' + mode;
-    }
-
-    async function fetchRemoteState() {
-      const url = getApiUrl();
-      if (!url) {
-        setSyncBadge('Mode: Lokal', '');
-        return false;
-      }
-      setSyncBadge('Menyinkronkan...', 'warn');
-      try {
-        const res = await fetch(url, { method: 'GET' });
-        const data = await res.json();
-        if (!data || !data.ok) {
-          setSyncBadge('Sync Gagal', 'bad');
-          return false;
-        }
-        if (Array.isArray(data.items) && data.items.length) state.items = data.items;
-        if (Array.isArray(data.loans)) state.loans = data.loans;
-        if (data.settings && typeof data.settings === 'object') {
-          state.settings = { ...state.settings, ...data.settings, apiUrl: url };
-        }
-        saveLocalState();
-        renderAll();
-        setSyncBadge('Terhubung Sheets', 'ok');
-        return true;
-      } catch (err) {
-        console.warn('Gagal fetchRemoteState:', err);
-        setSyncBadge('Offline / Cache', 'warn');
-        return false;
-      }
-    }
-
-    async function postRemote(payload) {
-      const url = getApiUrl();
-      if (!url) return { ok: false, offline: true };
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
       });
-      return res.json();
+    });
+
+    function normalizeStatus(s) {
+      const t = String(s || "Menunggu").trim().toLowerCase();
+      if (t.includes("setuju") || t.includes("pinjam") || t.includes("acc")) return "Dipinjam";
+      if (t.includes("tolak")) return "Ditolak";
+      if (t.includes("kembali")) return "Sudah Dikembalikan";
+      return "Menunggu";
     }
 
-    function computeStatus(loan) {
-      if (loan.approval === 'Ditolak') return 'Ditolak';
-      if (loan.approval === 'Menunggu') return 'Menunggu';
-      if (loan.returned) return 'Sudah Dikembalikan';
-      const today = new Date().toISOString().slice(0, 10);
-      return loan.dateDue < today ? 'Terlambat' : 'Dipinjam';
+    function normalizeRow(r) {
+      const rawBarang = r.barang ?? r.nama_barang ?? r.item ?? r.sarpras ?? "";
+      const barang = String(rawBarang).trim();
+      return {
+        kode: String(r.kode || "-"),
+        nama: String(r.nama || "-"),
+        kelas: String(r.kelas || "-"),
+        wa: String(r.wa || "-"),
+        barang: barang && barang.toLowerCase() !== "null" ? barang : "Belum tercatat",
+        jumlah: Number(r.jumlah || 1) || 1,
+        tglPinjam: String(r.tglPinjam || r.tgl_pinjam || "-"),
+        tglKembali: String(r.tglKembali || r.tgl_kembali || "-"),
+        kondisiAwal: String(r.kondisiAwal || r.kondisi_awal || "Baik"),
+        kondisiAkhir: String(r.kondisiAkhir || r.kondisi_akhir || "-"),
+        status: normalizeStatus(r.status)
+      };
     }
 
-    function statusBadge(st) {
-      if (st === 'Sudah Dikembalikan') return '<span class="badge ok">Sudah Dikembalikan</span>';
-      if (st === 'Terlambat') return '<span class="badge bad">Terlambat</span>';
-      if (st === 'Ditolak') return '<span class="badge bad">Ditolak</span>';
-      if (st === 'Menunggu') return '<span class="badge warn">Menunggu</span>';
-      return '<span class="badge">Dipinjam</span>';
+    function badgeHtml(status) {
+      const cls = {
+        "Dipinjam": "st-dipinjam",
+        "Ditolak": "st-ditolak",
+        "Sudah Dikembalikan": "st-kembali",
+        "Menunggu": "st-menunggu"
+      }[status] || "st-menunggu";
+      return `<span class="badge ${cls}">${esc(status)}</span>`;
     }
 
-    function switchTab(tab) {
-      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + tab));
-      renderAll();
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    async function toggleAdminModal() {
-      if (state.isAdmin) {
-        state.isAdmin = false;
-        adminPinSession = '';
-        saveLocalState();
-        renderAll();
+    async function syncData() {
+      const url = getUrl();
+      const chip = document.getElementById("connChip");
+      if (!url) {
+        chip.textContent = "URL Belum Diatur";
+        chip.className = "chip";
         return;
       }
-      const pin = prompt('Masukkan PIN Admin:');
-      if (pin === null) return;
-      const trimmed = pin.trim();
-
-      if (getApiUrl()) {
-        try {
-          const check = await postRemote({ action: 'verify_pin', pin: trimmed });
-          if (check && check.ok) {
-            adminPinSession = trimmed;
-            state.isAdmin = true;
-            saveLocalState();
-            renderAll();
-            return;
-          }
-          return alert(check?.error || 'PIN admin salah.');
-        } catch {
-          // Fallback ke PIN lokal jika endpoint belum mendukung verify_pin
-        }
-      }
-
-      if (trimmed === state.settings.pin) {
-        adminPinSession = trimmed;
-        state.isAdmin = true;
-        saveLocalState();
-        renderAll();
-      } else {
-        alert('PIN admin salah.');
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Gagal ambil data");
+        rows = (json.data || []).map(normalizeRow);
+        chip.textContent = "Terhubung Sheets";
+        chip.className = "chip ok";
+        updateStats();
+        renderTable();
+      } catch (e) {
+        chip.textContent = "Gagal Sinkron";
+        chip.className = "chip";
       }
     }
 
-    async function submitLoan(e) {
+    function updateStats() {
+      document.getElementById("statTotal").textContent = rows.length;
+      document.getElementById("statWait").textContent = rows.filter(r => r.status === "Menunggu").length;
+      document.getElementById("statOk").textContent = rows.filter(r => r.status === "Dipinjam").length;
+      document.getElementById("statDone").textContent = rows.filter(r => r.status === "Ditolak" || r.status === "Sudah Dikembalikan").length;
+    }
+
+    function renderTable() {
+      const q = document.getElementById("qSearch").value.trim().toLowerCase();
+      const st = document.getElementById("qStatus").value;
+      const list = rows.filter(r => {
+        const matchQ = !q || [r.kode, r.nama, r.kelas, r.barang].some(v => v.toLowerCase().includes(q));
+        const matchS = !st || r.status === st;
+        return matchQ && matchS;
+      });
+
+      const body = document.getElementById("riwayatBody");
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada data.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = list.map(r => `
+        <tr>
+          <td><strong>${esc(r.kode)}</strong></td>
+          <td><strong>${esc(r.nama)}</strong><div class="muted">${esc(r.kelas)} • ${esc(r.wa)}</div></td>
+          <td><strong>${esc(r.barang)}</strong><div class="muted">Jumlah: ${r.jumlah}</div></td>
+          <td><div class="muted">Pinjam: ${esc(r.tglPinjam)}</div><div class="muted">Kembali: ${esc(r.tglKembali)}</div></td>
+          <td><div class="muted">Awal: ${esc(r.kondisiAwal)}</div><div class="muted">Akhir: ${esc(r.kondisiAkhir)}</div></td>
+          <td>
+            ${badgeHtml(r.status)}
+            ${isAdmin() ? `
+              <div class="actions">
+                <button class="btn ok" onclick="setStatus('${esc(r.kode)}','Dipinjam')">Setujui</button>
+                <button class="btn err" onclick="setStatus('${esc(r.kode)}','Ditolak')">Tolak</button>
+                <button class="btn" onclick="setStatus('${esc(r.kode)}','Sudah Dikembalikan')">Kembali</button>
+              </div>
+            ` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function setStatus(kode, status) {
+      const url = getUrl();
+      if (!url) return alert("Atur URL Web App di tab Pengaturan dulu.");
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "update_status", kode, status })
+      });
+      const json = await res.json();
+      if (!json.ok) return alert("Gagal update: " + json.error);
+      await syncData();
+    }
+
+    document.getElementById("loanForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const itemId = Number(document.getElementById('fItem').value);
-      const qty = Number(document.getElementById('fQty').value);
-      const item = state.items.find(i => Number(i.id) === itemId);
-      if (!item || qty > Number(item.stock)) return alert('Stok barang tidak mencukupi.');
-
-      const loanPayload = {
-        name: document.getElementById('fName').value.trim(),
-        role: document.getElementById('fRole').value.trim(),
-        phone: document.getElementById('fPhone').value.trim(),
-        itemId: item.id,
-        itemName: item.name,
-        category: item.category,
-        qty,
-        dateOut: document.getElementById('fDateOut').value,
-        dateDue: document.getElementById('fDateDue').value,
-        condOut: document.getElementById('fCondOut').value.trim() || 'Baik'
+      const url = getUrl();
+      if (!url) return alert("Atur URL Web App di tab Pengaturan dulu.");
+      const payload = {
+        action: "create",
+        nama: document.getElementById("fNama").value.trim(),
+        kelas: document.getElementById("fKelas").value.trim(),
+        wa: document.getElementById("fWa").value.trim(),
+        barang: document.getElementById("fBarang").value,
+        jumlah: Number(document.getElementById("fJumlah").value) || 1,
+        tglPinjam: document.getElementById("fTglPinjam").value,
+        tglKembali: document.getElementById("fTglKembali").value,
+        kondisiAwal: document.getElementById("fKondisiAwal").value.trim() || "Baik",
+        status: "Menunggu"
       };
-
-      if (getApiUrl()) {
-        try {
-          const resp = await postRemote({ action: 'submit_loan', loan: loanPayload });
-          if (!resp.ok) return alert(resp.error || 'Gagal mengirim pengajuan ke server.');
-          e.target.reset();
-          document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
-          await fetchRemoteState();
-          alert(`Pengajuan terkirim (Kode: ${resp.id || 'Baru'}). Menunggu persetujuan admin.`);
-          switchTab('riwayat');
-          return;
-        } catch (err) {
-          return alert('Gagal terhubung ke server Apps Script.');
-        }
-      }
-
-      const localLoan = {
-        ...loanPayload,
-        id: 'PJM-' + Date.now().toString().slice(-6),
-        condIn: '',
-        approval: 'Menunggu',
-        returned: false
-      };
-      state.loans.unshift(localLoan);
-      saveLocalState();
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!json.ok) return alert("Gagal kirim: " + json.error);
       e.target.reset();
-      document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
-      renderAll();
-      alert('Pengajuan tersimpan lokal (URL Apps Script belum diisi).');
-      switchTab('riwayat');
-    }
+      await syncData();
+      document.querySelector('.nav button[data-tab="riwayat"]').click();
+    });
 
-    async function approveLoan(id, decision) {
-      if (!state.isAdmin) return alert('Hanya admin yang bisa menyetujui atau menolak.');
-
-      if (getApiUrl()) {
-        try {
-          const resp = await postRemote({
-            action: 'approve_loan',
-            loanId: id,
-            decision,
-            pin: adminPinSession
-          });
-          if (!resp.ok) return alert(resp.error || 'Gagal memproses persetujuan.');
-          await fetchRemoteState();
-          alert(`Status diubah menjadi ${resp.approval || decision}.`);
-          return;
-        } catch {
-          return alert('Gagal menghubungi server Apps Script.');
-        }
-      }
-
-      const loan = state.loans.find(l => l.id === id);
-      if (!loan) return;
-      const item = state.items.find(i => Number(i.id) === Number(loan.itemId));
-      if (decision === 'Disetujui') {
-        if (!item || Number(item.stock) < Number(loan.qty)) return alert('Stok tidak cukup untuk disetujui.');
-        item.stock = Number(item.stock) - Number(loan.qty);
-        loan.approval = 'Disetujui';
-      } else {
-        loan.approval = 'Ditolak';
-      }
-      saveLocalState();
-      renderAll();
-    }
-
-    async function returnLoan(id) {
-      if (!state.isAdmin) return alert('Hanya admin yang bisa memproses pengembalian.');
-      const loan = state.loans.find(l => l.id === id);
-      if (!loan || loan.returned || loan.approval !== 'Disetujui') return;
-      const condIn = prompt('Catatan kondisi barang setelah dikembalikan:', 'Baik & lengkap');
-      if (condIn === null) return;
-      const damagedAdd = Math.max(0, Number(prompt('Jumlah barang rusak/hilang saat kembali (0 jika normal):', '0') || 0));
-
-      if (getApiUrl()) {
-        try {
-          const resp = await postRemote({
-            action: 'return_loan',
-            loanId: id,
-            condIn,
-            damagedAdd,
-            pin: adminPinSession
-          });
-          if (!resp.ok) return alert(resp.error || 'Gagal memproses pengembalian.');
-          await fetchRemoteState();
-          alert('Pengembalian tercatat & stok diperbarui.');
-          return;
-        } catch {
-          return alert('Gagal menghubungi server Apps Script.');
-        }
-      }
-
-      const item = state.items.find(i => Number(i.id) === Number(loan.itemId));
-      loan.returned = true;
-      loan.condIn = condIn;
-      if (item) {
-        const safeDamaged = Math.min(Number(loan.qty), damagedAdd);
-        item.damaged = Number(item.damaged) + safeDamaged;
-        item.stock = Number(item.stock) + (Number(loan.qty) - safeDamaged);
-      }
-      saveLocalState();
-      renderAll();
-    }
-
-    function printReceipt(id) {
-      const loan = state.loans.find(l => l.id === id);
-      if (!loan) return;
-      const st = computeStatus(loan);
-      document.getElementById('printArea').innerHTML = `
-        <h2>BUKTI PEMINJAMAN BARANG — ${escapeHtml(state.settings.school)}</h2>
-        <p><strong>Kode:</strong> ${escapeHtml(loan.id)} | <strong>Status:</strong> ${st} | <strong>Petugas:</strong> ${escapeHtml(state.settings.officer)}</p>
-        <table>
-          <tr><th>Peminjam</th><td>${escapeHtml(loan.name)} (${escapeHtml(loan.role)})</td></tr>
-          <tr><th>Kontak</th><td>${escapeHtml(loan.phone)}</td></tr>
-          <tr><th>Barang &amp; Jumlah</th><td>${escapeHtml(loan.itemName)} (${loan.qty} unit)</td></tr>
-          <tr><th>Tanggal Pinjam</th><td>${escapeHtml(loan.dateOut)}</td></tr>
-          <tr><th>Rencana Kembali</th><td>${escapeHtml(loan.dateDue)}</td></tr>
-          <tr><th>Kondisi Sebelum</th><td>${escapeHtml(loan.condOut)}</td></tr>
-          <tr><th>Kondisi Sesudah</th><td>${escapeHtml(loan.condIn || '-')}</td></tr>
-        </table>
-      `;
-      window.print();
-    }
-
-    function printSummary() {
-      const rows = document.getElementById('recapBody').innerHTML;
-      document.getElementById('printArea').innerHTML = `
-        <h2>REKAP PEMINJAMAN — ${escapeHtml(state.settings.school)}</h2>
-        <table><thead><tr><th>Tanggal</th><th>Peminjam</th><th>Barang</th><th>Kategori</th><th>Jml</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
-      `;
-      window.print();
-    }
-
-    function exportCSV() {
-      const headers = ['Kode','Nama','Kelas/Jabatan','Kontak','Barang','Kategori','Jumlah','TglPinjam','TglKembali','Approval','Status','KondisiAwal','KondisiAkhir'];
-      const lines = [headers.join(',')];
-      for (const l of state.loans) {
-        const vals = [l.id, l.name, l.role, l.phone, l.itemName, l.category, l.qty, l.dateOut, l.dateDue, l.approval, computeStatus(l), l.condOut, l.condIn];
-        lines.push(vals.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
-      }
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `rekap-sarpras-${new Date().toISOString().slice(0,10)}.csv`;
+    function exportCsv() {
+      const head = ["Kode","Nama","Kelas","WA","Barang","Jumlah","TglPinjam","TglKembali","KondisiAwal","KondisiAkhir","Status"];
+      const csv = [head.join(","), ...rows.map(r => [r.kode,r.nama,r.kelas,r.wa,r.barang,r.jumlah,r.tglPinjam,r.tglKembali,r.kondisiAwal,r.kondisiAkhir,r.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(","))].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "rekap-sarpras-smkn2plh.csv";
       a.click();
     }
 
-    async function saveSettings() {
-      if (!state.isAdmin) return alert('Aktifkan Mode Admin untuk mengubah pengaturan.');
-      state.settings.school = document.getElementById('setSchool').value.trim() || 'SMKN 2 Pelaihari';
-      state.settings.logo = document.getElementById('setLogo').value.trim();
-      state.settings.officer = document.getElementById('setOfficer').value.trim();
-      state.settings.location = document.getElementById('setLocation').value.trim();
-      state.settings.categories = document.getElementById('setCategories').value.split(',').map(s => s.trim()).filter(Boolean);
-      state.settings.pin = document.getElementById('setPin').value.trim() || '1234';
-      state.settings.apiUrl = document.getElementById('setApiUrl').value.trim();
-      saveLocalState();
-      renderAll();
-      if (getApiUrl()) await fetchRemoteState();
-      alert('Pengaturan tersimpan.');
-    }
-
-    async function addItem() {
-      if (!state.isAdmin) return alert('Aktifkan Mode Admin untuk menambah barang.');
-      const name = document.getElementById('newItemName').value.trim();
-      if (!name) return;
-      const newItem = {
-        id: Date.now(),
-        name,
-        category: document.getElementById('newItemCat').value,
-        location: document.getElementById('newItemLoc').value.trim() || state.settings.location,
-        stock: Math.max(0, Number(document.getElementById('newItemStock').value || 0)),
-        damaged: 0
-      };
-      if (getApiUrl()) {
-        const resp = await postRemote({ action: 'add_item', item: newItem, pin: adminPinSession }).catch(() => null);
-        if (resp?.ok) {
-          document.getElementById('newItemName').value = '';
-          await fetchRemoteState();
-          return;
-        }
-      }
-      state.items.push(newItem);
-      document.getElementById('newItemName').value = '';
-      saveLocalState();
-      renderAll();
-    }
-
-    async function adjustStock(id, delta) {
-      if (!state.isAdmin) return alert('Aktifkan Mode Admin.');
-      if (getApiUrl()) {
-        const resp = await postRemote({ action: 'adjust_stock', itemId: id, delta, pin: adminPinSession }).catch(() => null);
-        if (resp?.ok) return fetchRemoteState();
-      }
-      const item = state.items.find(i => Number(i.id) === Number(id));
-      if (!item) return;
-      item.stock = Math.max(0, Number(item.stock) + delta);
-      saveLocalState();
-      renderAll();
-    }
-
-    async function adjustDamaged(id, delta) {
-      if (!state.isAdmin) return alert('Aktifkan Mode Admin.');
-      if (getApiUrl()) {
-        const resp = await postRemote({ action: 'adjust_damaged', itemId: id, delta, pin: adminPinSession }).catch(() => null);
-        if (resp?.ok) return fetchRemoteState();
-      }
-      const item = state.items.find(i => Number(i.id) === Number(id));
-      if (!item) return;
-      item.damaged = Math.max(0, Number(item.damaged) + delta);
-      saveLocalState();
-      renderAll();
-    }
-
-    function renderRecap() {
-      const start = document.getElementById('recStart').value;
-      const end = document.getElementById('recEnd').value;
-      const cat = document.getElementById('recCat').value;
-      const rows = state.loans.filter(l => {
-        if (start && l.dateOut < start) return false;
-        if (end && l.dateOut > end) return false;
-        if (cat && l.category !== cat) return false;
-        return true;
-      });
-      document.getElementById('recapBody').innerHTML = rows.length ? rows.map(l => `
-        <tr>
-          <td>${escapeHtml(l.dateOut)}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
-          <td>${escapeHtml(l.category)}</td><td>${l.qty}</td><td>${statusBadge(computeStatus(l))}</td>
-        </tr>
-      `).join('') : '<tr><td colspan="6">Tidak ada data rekap.</td></tr>';
-    }
-
-    function renderAll() {
-      document.getElementById('schoolTitle').textContent = state.settings.school;
-      document.getElementById('schoolSub').textContent = `${state.settings.officer} • ${state.settings.location}`;
-      const logoBox = document.getElementById('logoBox');
-      logoBox.innerHTML = state.settings.logo ? `<img src="${escapeHtml(state.settings.logo)}" alt="Logo" />` : 'S2P';
-
-      const admBadge = document.getElementById('adminStatus');
-      const admBtn = document.getElementById('btnToggleAdmin');
-      admBadge.textContent = state.isAdmin ? 'Mode: Admin' : 'Mode: Peminjam';
-      admBadge.className = 'badge ' + (state.isAdmin ? 'ok' : '');
-      admBtn.textContent = state.isAdmin ? 'Keluar Admin' : 'Login Admin';
-
-      const activeLoans = state.loans.filter(l => ['Dipinjam','Terlambat'].includes(computeStatus(l)));
-      const pendingLoans = state.loans.filter(l => l.approval === 'Menunggu');
-      const totalStock = state.items.reduce((a,b) => a + Number(b.stock || 0), 0);
-      const totalDamaged = state.items.reduce((a,b) => a + Number(b.damaged || 0), 0);
-
-      document.getElementById('statsGrid').innerHTML = `
-        <div class="card"><div class="sub">Stok Tersedia</div><div class="stat-num">${totalStock}</div></div>
-        <div class="card"><div class="sub">Menunggu Approval</div><div class="stat-num">${pendingLoans.length}</div></div>
-        <div class="card"><div class="sub">Sedang Dipinjam</div><div class="stat-num">${activeLoans.length}</div></div>
-        <div class="card"><div class="sub">Rusak / Hilang</div><div class="stat-num">${totalDamaged}</div></div>
-      `;
-
-      document.getElementById('reminderBody').innerHTML = activeLoans.length ? activeLoans.map(l => `
-        <tr>
-          <td>${escapeHtml(l.id)}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
-          <td>${l.qty}</td><td>${escapeHtml(l.dateDue)}</td><td>${statusBadge(computeStatus(l))}</td>
-        </tr>
-      `).join('') : '<tr><td colspan="6">Tidak ada barang yang belum dikembalikan.</td></tr>';
-
-      document.getElementById('itemsBody').innerHTML = state.items.map(i => `
-        <tr>
-          <td>${escapeHtml(i.name)}</td><td>${escapeHtml(i.category)}</td><td>${escapeHtml(i.location)}</td>
-          <td>${i.stock}</td><td>${i.damaged}</td>
-        </tr>
-      `).join('');
-
-      document.getElementById('fItem').innerHTML = state.items.map(i =>
-        `<option value="${i.id}">${escapeHtml(i.name)} (Stok: ${i.stock})</option>`
-      ).join('');
-
-      const qUser = (document.getElementById('filterUser')?.value || '').toLowerCase();
-      const qStatus = document.getElementById('filterStatus')?.value || '';
-      const filtered = state.loans.filter(l => {
-        const st = computeStatus(l);
-        if (qStatus && st !== qStatus) return false;
-        if (qUser && !`${l.name} ${l.role} ${l.itemName}`.toLowerCase().includes(qUser)) return false;
-        return true;
-      });
-
-      document.getElementById('historyBody').innerHTML = filtered.length ? filtered.map(l => {
-        const st = computeStatus(l);
-        const adminControls = state.isAdmin ? `
-          ${l.approval === 'Menunggu' ? `
-            <button class="btn ok" onclick="approveLoan('${l.id}','Disetujui')">Setujui</button>
-            <button class="btn bad" onclick="approveLoan('${l.id}','Ditolak')">Tolak</button>
-          ` : ''}
-          ${(l.approval === 'Disetujui' && !l.returned) ? `
-            <button class="btn warn" onclick="returnLoan('${l.id}')">Kembalikan</button>
-          ` : ''}
-        ` : '<span class="sub">Khusus Admin</span>';
-
-        return `
-          <tr>
-            <td>${escapeHtml(l.id)}</td>
-            <td><strong>${escapeHtml(l.name)}</strong><br><span class="sub">${escapeHtml(l.role)} • ${escapeHtml(l.phone)}</span></td>
-            <td>${escapeHtml(l.itemName)} <strong>(${l.qty})</strong></td>
-            <td>Pinjam: ${escapeHtml(l.dateOut)}<br>Kembali: ${escapeHtml(l.dateDue)}</td>
-            <td>Awal: ${escapeHtml(l.condOut)}<br>Akhir: ${escapeHtml(l.condIn || '-')}</td>
-            <td>
-              ${statusBadge(st)}
-              <div class="actions" style="margin-top:6px">
-                ${adminControls}
-                <button class="btn" onclick="printReceipt('${l.id}')">Cetak Bukti</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('') : '<tr><td colspan="6">Belum ada riwayat peminjaman.</td></tr>';
-
-      document.getElementById('setSchool').value = state.settings.school;
-      document.getElementById('setLogo').value = state.settings.logo;
-      document.getElementById('setOfficer').value = state.settings.officer;
-      document.getElementById('setLocation').value = state.settings.location;
-      document.getElementById('setCategories').value = state.settings.categories.join(', ');
-      document.getElementById('setPin').value = state.settings.pin;
-      document.getElementById('setApiUrl').value = state.settings.apiUrl;
-
-      const catOpts = state.settings.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      document.getElementById('newItemCat').innerHTML = catOpts;
-      const recCat = document.getElementById('recCat');
-      const prevCat = recCat.value;
-      recCat.innerHTML = `<option value="">Semua Kategori</option>` + catOpts;
-      recCat.value = prevCat;
-
-      document.getElementById('manageItemsBody').innerHTML = state.items.map(i => `
-        <tr>
-          <td>${escapeHtml(i.name)}</td><td>${escapeHtml(i.category)}</td><td>${escapeHtml(i.location)}</td>
-          <td>${i.stock}</td><td>${i.damaged}</td>
-          <td>
-            <button class="btn" onclick="adjustStock(${i.id},1)">+Stok</button>
-            <button class="btn" onclick="adjustStock(${i.id},-1)">-Stok</button>
-            <button class="btn warn" onclick="adjustDamaged(${i.id},1)">+Rusak</button>
-          </td>
-        </tr>
-      `).join('');
-
-      renderRecap();
-    }
-
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
-    renderAll();
-    fetchRemoteState();
+    document.getElementById("cfgUrl").value = getUrl();
+    document.getElementById("modeChip").textContent = "Mode: " + (isAdmin() ? "Admin" : "User");
+    syncData();
   </script>
 </body>
 </html>
