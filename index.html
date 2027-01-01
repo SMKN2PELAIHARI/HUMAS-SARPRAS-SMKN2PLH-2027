@@ -5,18 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Peminjaman Barang Sekolah — SMKN 2 Pelaihari</title>
   <style>
-    :root {
-      --bg: #070d19; --card: #0f1b2d; --card-2: #15253d;
-      --border: rgba(148,163,184,0.18); --text: #f8fafc; --muted: #94a3b8;
-      --accent: #0ea5e9; --ok: #10b981; --warn: #f59e0b; --err: #ef4444;
-    }
+    :root {--bg: #070d19; --card: #0f1b2d; --card-2: #15253d; --border: rgba(148,163,184,0.18); --text: #f8fafc; --muted: #94a3b8; --accent: #0ea5e9; --ok: #10b981; --warn: #f59e0b; --err: #ef4444; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 22px 14px 60px; }
     .wrap { max-width: 1080px; margin: 0 auto; }
     header, .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, var(--ok), var(--accent)); color: #04131d; }
+    .logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, var(--ok), var(--accent)); color: #04131d; overflow: hidden; padding: 3px; flex-shrink: 0; }
+    .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .chips, .nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .chip { font-size: 0.78rem; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card-2); }
     .chip.ok { color: #34d399; border-color: rgba(16,185,129,0.5); }
@@ -54,7 +51,7 @@
   <div class="wrap">
     <header>
       <div class="brand">
-        <div class="logo">S2P</div>
+        <div class="logo"><img src="./logo-smkn2plh.png" alt="Logo SMKN 2 Pelaihari" onerror="this.remove();this.parentElement.textContent='S2P';" /></div>
         <div>
           <h1>SMKN 2 Pelaihari</h1>
           <div class="muted">Tim Humas &amp; Sarpras • SMKN 2 Pelaihari</div>
@@ -67,7 +64,6 @@
         <button id="adminToggleBtn" onclick="toggleAdmin()">Masuk Admin</button>
       </div>
     </header>
-
     <nav class="nav">
       <button class="active" data-tab="dashboard">Dashboard</button>
       <button data-tab="form">Form Pinjam</button>
@@ -75,7 +71,6 @@
       <button data-tab="rekap">Rekap &amp; Cetak</button>
       <button id="navSettings" class="hidden" data-tab="pengaturan">Pengaturan</button>
     </nav>
-
     <section id="tab-dashboard" class="panel active">
       <div class="grid-4">
         <div class="card"><div class="muted">Total Pengajuan</div><div id="sTotal" class="stat">0</div></div>
@@ -93,7 +88,6 @@
         </div>
       </div>
     </section>
-
     <section id="tab-form" class="panel">
       <form id="loanForm" class="card">
         <div class="form-grid">
@@ -119,7 +113,6 @@
         <button class="btn primary" style="margin-top:14px;" type="submit">Kirim Pengajuan</button>
       </form>
     </section>
-
     <section id="tab-riwayat" class="panel">
       <div class="card">
         <div class="filters">
@@ -141,14 +134,12 @@
         </div>
       </div>
     </section>
-
     <section id="tab-rekap" class="panel">
       <div class="card">
         <button class="btn primary" onclick="window.print()">Cetak Rekap</button>
         <button class="btn" onclick="exportCsv()">Unduh CSV</button>
       </div>
     </section>
-
     <section id="tab-pengaturan" class="panel">
       <div class="card">
         <label>URL Web App Apps Script (/exec)</label>
@@ -157,282 +148,31 @@
       </div>
     </section>
   </div>
-
   <script>
     const KEY_URL = "s2p_clean_url";
     const DEFAULT_EXEC_URL = "https://script.google.com/macros/s/ISI_DEPLOYMENT_ID_ANDA/exec";
     const KEY_ADMIN_PIN = "s2p_admin_pin";
     let loans = [];
     let inventory = [];
-
     const getUrl = () => (localStorage.getItem(KEY_URL) || DEFAULT_EXEC_URL || "").trim();
     const getAdminPin = () => sessionStorage.getItem(KEY_ADMIN_PIN) || "";
     const isAdmin = () => Boolean(getAdminPin());
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-
-    function switchTab(tabName) {
-      if (tabName === "pengaturan" && !isAdmin()) tabName = "dashboard";
-      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
-      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
-    }
-
-    document.querySelectorAll(".nav button").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    function syncAdminUi() {
-      const admin = isAdmin();
-      document.getElementById("modeChip").textContent = "Mode: " + (admin ? "Admin" : "User");
-      document.getElementById("adminToggleBtn").textContent = admin ? "Keluar Admin" : "Masuk Admin";
-      document.getElementById("navSettings").classList.toggle("hidden", !admin);
-      if (!admin && document.getElementById("tab-pengaturan").classList.contains("active")) {
-        switchTab("dashboard");
-      }
-      renderLoans();
-    }
-
-    async function toggleAdmin() {
-      if (isAdmin()) {
-        sessionStorage.removeItem(KEY_ADMIN_PIN);
-        syncAdminUi();
-        return;
-      }
-
-      const url = getUrl();
-      if (!url || url.includes("ISI_DEPLOYMENT_ID_ANDA")) {
-        return alert("URL Web App belum diatur.");
-      }
-
-      const inputPin = prompt("Masukkan sandi admin Sarpras:");
-      if (!inputPin) return;
-
-      const pin = inputPin.trim();
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "verify_pin", pin })
-        });
-        const json = await res.json();
-        if (!json.ok || !json.verified) {
-          return alert(json.error || "Sandi admin salah.");
-        }
-        sessionStorage.setItem(KEY_ADMIN_PIN, pin);
-        syncAdminUi();
-      } catch {
-        alert("Gagal memverifikasi sandi admin.");
-      }
-    }
-
-    function saveUrl() {
-      if (!isAdmin()) return alert("Hanya Admin yang dapat mengubah URL Web App.");
-      localStorage.setItem(KEY_URL, document.getElementById("cfgUrl").value.trim());
-      syncData();
-    }
-
-    function getStockFor(barangName) {
-      const item = inventory.find(i => String(i.barang).trim() === String(barangName).trim());
-      return item ? Number(item.tersedia) || 0 : null;
-    }
-
-    function updateStockHint() {
-      const barang = document.getElementById("fBarang").value;
-      const qty = Number(document.getElementById("fJumlah").value) || 1;
-      const available = getStockFor(barang);
-      const el = document.getElementById("stockHint");
-      if (available === null) {
-        el.style.color = "#38bdf8";
-        el.textContent = "Stok tersedia: belum tersinkron dari Sheets.";
-        return;
-      }
-      if (qty > available) {
-        el.style.color = "#f87171";
-        el.textContent = `Jumlah melebihi stok tersedia (${available} unit).`;
-      } else {
-        el.style.color = "#34d399";
-        el.textContent = `Stok tersedia: ${available} unit.`;
-      }
-    }
-
-    async function syncData() {
-      const url = getUrl();
-      const chip = document.getElementById("connChip");
-      if (!url || url.includes("ISI_DEPLOYMENT_ID_ANDA")) {
-        chip.textContent = "URL Belum Diatur";
-        chip.className = "chip";
-        return;
-      }
-      try {
-        const res = await fetch(url);
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error);
-        loans = json.data || [];
-        inventory = json.inventory || [];
-        chip.textContent = "Terhubung Sheets";
-        chip.className = "chip ok";
-        renderStats();
-        renderInventory();
-        renderLoans();
-        updateStockHint();
-      } catch {
-        chip.textContent = "Gagal Sinkron";
-        chip.className = "chip";
-      }
-    }
-
-    function renderStats() {
-      document.getElementById("sTotal").textContent = loans.length;
-      document.getElementById("sWait").textContent = loans.filter(r => r.status === "Menunggu").length;
-      document.getElementById("sLoan").textContent = loans.filter(r => r.status === "Dipinjam" || r.status === "Terlambat").length;
-      document.getElementById("sDone").textContent = loans.filter(r => r.status === "Ditolak" || r.status === "Sudah Dikembalikan").length;
-    }
-
-    function renderInventory() {
-      const body = document.getElementById("invBody");
-      body.innerHTML = inventory.length ? inventory.map(i => `
-        <tr>
-          <td><strong>${esc(i.barang)}</strong></td>
-          <td>${i.stokAwal}</td>
-          <td>${i.sedangDipinjam}</td>
-          <td><strong>${i.tersedia}</strong></td>
-          <td class="muted">${esc(i.lokasi)}</td>
-        </tr>
-      `).join("") : `<tr><td colspan="5" class="muted">Belum ada data inventaris.</td></tr>`;
-    }
-
-    function renderLoans() {
-      const q = document.getElementById("qSearch").value.trim().toLowerCase();
-      const st = document.getElementById("qStatus").value;
-      const list = loans.filter(r => (!q || [r.kode,r.nama,r.kelas,r.barang].some(v => String(v).toLowerCase().includes(q))) && (!st || r.status === st));
-      const body = document.getElementById("loanBody");
-      body.innerHTML = list.length ? list.map(r => `
-        <tr>
-          <td><strong>${esc(r.kode)}</strong></td>
-          <td><strong>${esc(r.nama)}</strong><div class="muted">${esc(r.kelas)} • ${esc(r.wa)}</div></td>
-          <td><strong>${esc(r.barang || "Belum diisi")}</strong><div class="muted">Jumlah: ${r.jumlah}</div></td>
-          <td class="muted">Pinjam: ${esc(r.tglPinjam)}<br>Kembali: ${esc(r.tglKembali)}</td>
-          <td class="muted">Awal: ${esc(r.kondisiAwal)}<br>Akhir: ${esc(r.kondisiAkhir)}</td>
-          <td>
-            <span class="badge st-${esc(r.status)}">${esc(r.status)}</span>
-            <div class="actions">
-              ${isAdmin() ? `
-                <button class="btn ok" onclick="setStatus('${esc(r.kode)}','Dipinjam')">Setujui</button>
-                <button class="btn err" onclick="setStatus('${esc(r.kode)}','Ditolak')">Tolak</button>
-                <button class="btn" onclick="setStatus('${esc(r.kode)}','Sudah Dikembalikan')">Kembali</button>
-              ` : ""}
-              <button class="btn" onclick="printProof('${esc(r.kode)}')">Cetak Bukti</button>
-            </div>
-          </td>
-        </tr>
-      `).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada data.</td></tr>`;
-    }
-
-    function printProof(kode) {
-      const r = loans.find(item => String(item.kode) === String(kode));
-      if (!r) return alert("Data peminjaman tidak ditemukan.");
-
-      const win = window.open("", "_blank", "width=760,height=600");
-      win.document.write(`
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-          <meta charset="UTF-8" />
-          <title>Bukti Peminjaman — ${esc(r.kode)}</title>
-          <style>
-            body { font-family: system-ui, sans-serif; padding: 32px; color: #0f172a; }
-            h1 { font-size: 1.25rem; margin-bottom: 4px; }
-            .muted { color: #475569; font-size: 0.9rem; margin-bottom: 20px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-            td { padding: 8px 10px; border-bottom: 1px solid #cbd5e1; }
-            td:first-child { width: 190px; font-weight: 600; color: #334155; }
-            .ttd { display: flex; justify-content: space-between; margin-top: 48px; text-align: center; }
-            .ttd div { width: 42%; }
-          </style>
-        </head>
-        <body>
-          <h1>Bukti Peminjaman Barang — SMKN 2 Pelaihari</h1>
-          <div class="muted">Tim Humas &amp; Sarpras • Gudang Sarpras SMKN 2 Pelaihari</div>
-          <table>
-            <tr><td>Kode Peminjaman</td><td>${esc(r.kode)}</td></tr>
-            <tr><td>Peminjam</td><td>${esc(r.nama)} (${esc(r.kelas)})</td></tr>
-            <tr><td>No. WhatsApp</td><td>${esc(r.wa)}</td></tr>
-            <tr><td>Barang &amp; Jumlah</td><td>${esc(r.barang)} — ${r.jumlah} unit</td></tr>
-            <tr><td>Jadwal</td><td>Pinjam: ${esc(r.tglPinjam)} | Kembali: ${esc(r.tglKembali)}</td></tr>
-            <tr><td>Kondisi</td><td>Awal: ${esc(r.kondisiAwal)} | Akhir: ${esc(r.kondisiAkhir)}</td></tr>
-            <tr><td>Status</td><td>${esc(r.status)}</td></tr>
-          </table>
-          <div class="ttd">
-            <div>Peminjam,<br><br><br><strong>${esc(r.nama)}</strong></div>
-            <div>Petugas Sarpras,<br><br><br><strong>_________________</strong></div>
-          </div>
-          <script>window.print();<\/script>
-        </body>
-        </html>
-      `);
-      win.document.close();
-    }
-
-    async function setStatus(kode, status) {
-      const url = getUrl();
-      const pin = getAdminPin();
-      if (!url) return alert("Atur URL Web App di Pengaturan.");
-      if (!pin) return alert("Masuk ke Mode Admin dengan sandi terlebih dahulu.");
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "update_status", kode, status, pin })
-      });
-      const json = await res.json();
-      if (!json.ok) {
-        if ((json.error || "").toLowerCase().includes("sandi")) {
-          sessionStorage.removeItem(KEY_ADMIN_PIN);
-          syncAdminUi();
-        }
-        return alert(json.error || "Gagal update");
-      }
-      await syncData();
-    }
-
-    document.getElementById("loanForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const url = getUrl();
-      if (!url) return alert("Atur URL Web App di Pengaturan.");
-      const barang = document.getElementById("fBarang").value;
-      const jumlah = Number(document.getElementById("fJumlah").value) || 1;
-      const available = getStockFor(barang);
-      if (available !== null && jumlah > available) {
-        return alert(`Jumlah melebihi stok tersedia (${available} unit).`);
-      }
-      const payload = {
-        action: "create",
-        nama: document.getElementById("fNama").value.trim(),
-        kelas: document.getElementById("fKelas").value.trim(),
-        wa: document.getElementById("fWa").value.trim(),
-        barang,
-        jumlah,
-        tglPinjam: document.getElementById("fTglPinjam").value,
-        tglKembali: document.getElementById("fTglKembali").value,
-        kondisiAwal: document.getElementById("fKondisi").value.trim() || "Baik",
-        status: "Menunggu"
-      };
-      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-      const json = await res.json();
-      if (!json.ok) return alert(json.error || "Gagal kirim");
-      e.target.reset();
-      await syncData();
-      switchTab("riwayat");
-    });
-
-    function exportCsv() {
-      const h = ["Kode","Nama","Kelas","WA","Barang","Jumlah","TglPinjam","TglKembali","KondisiAwal","KondisiAkhir","Status"];
-      const csv = [h.join(","), ...loans.map(r => [r.kode,r.nama,r.kelas,r.wa,r.barang,r.jumlah,r.tglPinjam,r.tglKembali,r.kondisiAwal,r.kondisiAkhir,r.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(","))].join("\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = "rekap-sarpras-smkn2plh.csv";
-      a.click();
-    }
-
+    function switchTab(tabName) { if (tabName === "pengaturan" && !isAdmin()) tabName = "dashboard"; document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName)); document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName)); }
+    document.querySelectorAll(".nav button").forEach(btn => { btn.addEventListener("click", () => switchTab(btn.dataset.tab)); });
+    function syncAdminUi() { const admin = isAdmin(); document.getElementById("modeChip").textContent = "Mode: " + (admin ? "Admin" : "User"); document.getElementById("adminToggleBtn").textContent = admin ? "Keluar Admin" : "Masuk Admin"; document.getElementById("navSettings").classList.toggle("hidden", !admin); if (!admin && document.getElementById("tab-pengaturan").classList.contains("active")) { switchTab("dashboard"); } renderLoans(); }
+    async function toggleAdmin() { if (isAdmin()) { sessionStorage.removeItem(KEY_ADMIN_PIN); syncAdminUi(); return; } const url = getUrl(); if (!url || url.includes("ISI_DEPLOYMENT_ID_ANDA")) { return alert("URL Web App belum diatur."); } const inputPin = prompt("Masukkan sandi admin Sarpras:"); if (!inputPin) return; const pin = inputPin.trim(); try { const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "verify_pin", pin }) }); const json = await res.json(); if (!json.ok || !json.verified) { return alert(json.error || "Sandi admin salah."); } sessionStorage.setItem(KEY_ADMIN_PIN, pin); syncAdminUi(); } catch { alert("Gagal memverifikasi sandi admin."); } }
+    function saveUrl() { if (!isAdmin()) return alert("Hanya Admin yang dapat mengubah URL Web App."); localStorage.setItem(KEY_URL, document.getElementById("cfgUrl").value.trim()); syncData(); }
+    function getStockFor(barangName) { const item = inventory.find(i => String(i.barang).trim() === String(barangName).trim()); return item ? Number(item.tersedia) || 0 : null; }
+    function updateStockHint() { const barang = document.getElementById("fBarang").value; const qty = Number(document.getElementById("fJumlah").value) || 1; const available = getStockFor(barang); const el = document.getElementById("stockHint"); if (available === null) { el.style.color = "#38bdf8"; el.textContent = "Stok tersedia: belum tersinkron dari Sheets."; return; } if (qty > available) { el.style.color = "#f87171"; el.textContent = `Jumlah melebihi stok tersedia (${available} unit).`; } else { el.style.color = "#34d399"; el.textContent = `Stok tersedia: ${available} unit.`; } }
+    async function syncData() { const url = getUrl(); const chip = document.getElementById("connChip"); if (!url || url.includes("ISI_DEPLOYMENT_ID_ANDA")) { chip.textContent = "URL Belum Diatur"; chip.className = "chip"; return; } try { const res = await fetch(url); const json = await res.json(); if (!json.ok) throw new Error(json.error); loans = json.data || []; inventory = json.inventory || []; chip.textContent = "Terhubung Sheets"; chip.className = "chip ok"; renderStats(); renderInventory(); renderLoans(); updateStockHint(); } catch { chip.textContent = "Gagal Sinkron"; chip.className = "chip"; } }
+    function renderStats() { document.getElementById("sTotal").textContent = loans.length; document.getElementById("sWait").textContent = loans.filter(r => r.status === "Menunggu").length; document.getElementById("sLoan").textContent = loans.filter(r => r.status === "Dipinjam" || r.status === "Terlambat").length; document.getElementById("sDone").textContent = loans.filter(r => r.status === "Ditolak" || r.status === "Sudah Dikembalikan").length; }
+    function renderInventory() { const body = document.getElementById("invBody"); body.innerHTML = inventory.length ? inventory.map(i => ` <tr> <td><strong>${esc(i.barang)}</strong></td> <td>${i.stokAwal}</td> <td>${i.sedangDipinjam}</td> <td><strong>${i.tersedia}</strong></td> <td class="muted">${esc(i.lokasi)}</td> </tr> `).join("") : `<tr><td colspan="5" class="muted">Belum ada data inventaris.</td></tr>`; }
+    function renderLoans() { const q = document.getElementById("qSearch").value.trim().toLowerCase(); const st = document.getElementById("qStatus").value; const list = loans.filter(r => (!q || [r.kode,r.nama,r.kelas,r.barang].some(v => String(v).toLowerCase().includes(q))) && (!st || r.status === st)); const body = document.getElementById("loanBody"); body.innerHTML = list.length ? list.map(r => ` <tr> <td><strong>${esc(r.kode)}</strong></td> <td><strong>${esc(r.nama)}</strong><div class="muted">${esc(r.kelas)} • ${esc(r.wa)}</div></td> <td><strong>${esc(r.barang || "Belum diisi")}</strong><div class="muted">Jumlah: ${r.jumlah}</div></td> <td class="muted">Pinjam: ${esc(r.tglPinjam)}<br>Kembali: ${esc(r.tglKembali)}</td> <td class="muted">Awal: ${esc(r.kondisiAwal)}<br>Akhir: ${esc(r.kondisiAkhir)}</td> <td> <span class="badge st-${esc(r.status)}">${esc(r.status)}</span> <div class="actions"> ${isAdmin() ? ` <button class="btn ok" onclick="setStatus('${esc(r.kode)}','Dipinjam')">Setujui</button> <button class="btn err" onclick="setStatus('${esc(r.kode)}','Ditolak')">Tolak</button> <button class="btn" onclick="setStatus('${esc(r.kode)}','Sudah Dikembalikan')">Kembali</button> ` : ""} <button class="btn" onclick="printProof('${esc(r.kode)}')">Cetak Bukti</button> </div> </td> </tr> `).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada data.</td></tr>`; }
+    function printProof(kode) { const r = loans.find(item => String(item.kode) === String(kode)); if (!r) return alert("Data peminjaman tidak ditemukan."); const win = window.open("", "_blank", "width=760,height=600"); win.document.write(` <!DOCTYPE html> <html lang="id"> <head> <meta charset="UTF-8" /> <title>Bukti Peminjaman — ${esc(r.kode)}</title> <style> body { font-family: system-ui, sans-serif; padding: 32px; color: #0f172a; } h1 { font-size: 1.25rem; margin-bottom: 4px; } .muted { color: #475569; font-size: 0.9rem; margin-bottom: 20px; } table { width: 100%; border-collapse: collapse; margin-top: 12px; } td { padding: 8px 10px; border-bottom: 1px solid #cbd5e1; } td:first-child { width: 190px; font-weight: 600; color: #334155; } .ttd { display: flex; justify-content: space-between; margin-top: 48px; text-align: center; } .ttd div { width: 42%; } </style> </head> <body> <h1>Bukti Peminjaman Barang — SMKN 2 Pelaihari</h1> <div class="muted">Tim Humas &amp; Sarpras • Gudang Sarpras SMKN 2 Pelaihari</div> <table> <tr><td>Kode Peminjaman</td><td>${esc(r.kode)}</td></tr> <tr><td>Peminjam</td><td>${esc(r.nama)} (${esc(r.kelas)})</td></tr> <tr><td>No. WhatsApp</td><td>${esc(r.wa)}</td></tr> <tr><td>Barang &amp; Jumlah</td><td>${esc(r.barang)} — ${r.jumlah} unit</td></tr> <tr><td>Jadwal</td><td>Pinjam: ${esc(r.tglPinjam)} | Kembali: ${esc(r.tglKembali)}</td></tr> <tr><td>Kondisi</td><td>Awal: ${esc(r.kondisiAwal)} | Akhir: ${esc(r.kondisiAkhir)}</td></tr> <tr><td>Status</td><td>${esc(r.status)}</td></tr> </table> <div class="ttd"> <div>Peminjam,<br><br><br><strong>${esc(r.nama)}</strong></div> <div>Petugas Sarpras,<br><br><br><strong>_________________</strong></div> </div> <script>window.print();<\/script> </body> </html> `); win.document.close(); }
+    async function setStatus(kode, status) { const url = getUrl(); const pin = getAdminPin(); if (!url) return alert("Atur URL Web App di Pengaturan."); if (!pin) return alert("Masuk ke Mode Admin dengan sandi terlebih dahulu."); const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "update_status", kode, status, pin }) }); const json = await res.json(); if (!json.ok) { if ((json.error || "").toLowerCase().includes("sandi")) { sessionStorage.removeItem(KEY_ADMIN_PIN); syncAdminUi(); } return alert(json.error || "Gagal update"); } await syncData(); }
+    document.getElementById("loanForm").addEventListener("submit", async (e) => { e.preventDefault(); const url = getUrl(); if (!url) return alert("Atur URL Web App di Pengaturan."); const barang = document.getElementById("fBarang").value; const jumlah = Number(document.getElementById("fJumlah").value) || 1; const available = getStockFor(barang); if (available !== null && jumlah > available) { return alert(`Jumlah melebihi stok tersedia (${available} unit).`); } const payload = { action: "create", nama: document.getElementById("fNama").value.trim(), kelas: document.getElementById("fKelas").value.trim(), wa: document.getElementById("fWa").value.trim(), barang, jumlah, tglPinjam: document.getElementById("fTglPinjam").value, tglKembali: document.getElementById("fTglKembali").value, kondisiAwal: document.getElementById("fKondisi").value.trim() || "Baik", status: "Menunggu" }; const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) }); const json = await res.json(); if (!json.ok) return alert(json.error || "Gagal kirim"); e.target.reset(); await syncData(); switchTab("riwayat"); });
+    function exportCsv() { const h = ["Kode","Nama","Kelas","WA","Barang","Jumlah","TglPinjam","TglKembali","KondisiAwal","KondisiAkhir","Status"]; const csv = [h.join(","), ...loans.map(r => [r.kode,r.nama,r.kelas,r.wa,r.barang,r.jumlah,r.tglPinjam,r.tglKembali,r.kondisiAwal,r.kondisiAkhir,r.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(","))].join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = "rekap-sarpras-smkn2plh.csv"; a.click(); }
     document.getElementById("cfgUrl").value = getUrl();
     syncAdminUi();
     syncData();
