@@ -104,7 +104,6 @@
       color: #bae6fd; margin-bottom: 12px;
     }
 
-    /* Area cetak bukti */
     #printArea { display: none; }
     @media print {
       body { background: #fff; color: #000; }
@@ -128,7 +127,9 @@
         </div>
       </div>
       <div class="admin-bar">
+        <span class="badge" id="syncStatus">Mode: Lokal</span>
         <span class="badge" id="adminStatus">Mode: Peminjam</span>
+        <button class="btn" onclick="fetchRemoteState()">Sinkronkan</button>
         <button class="btn" id="btnToggleAdmin" onclick="toggleAdminModal()">Login Admin</button>
       </div>
     </header>
@@ -205,7 +206,7 @@
     <section id="tab-riwayat" class="hidden">
       <div class="card">
         <div class="notice">
-          <strong>Catatan Keamanan:</strong> Tombol persetujuan (<em>Setujui / Tolak</em>) hanya aktif pada <strong>Mode Admin</strong>. Untuk proteksi penuh lintas perangkat, hubungkan URL Apps Script/Database di tab <strong>Pengaturan</strong>.
+          <strong>Catatan Keamanan:</strong> Persetujuan (<em>Setujui / Tolak</em>) dan pengembalian divalidasi oleh server Apps Script saat URL Web App aktif.
         </div>
         <div class="row" style="margin-bottom:12px">
           <div><label>Filter Nama / Kelas Pengguna</label><input id="filterUser" oninput="renderAll()" placeholder="Cari riwayat pengguna..." /></div>
@@ -272,8 +273,8 @@
         </div>
         <div class="row" style="margin-top:12px">
           <div><label>Kategori Barang (pisah koma)</label><input id="setCategories" /></div>
-          <div><label>PIN Admin (lokal)</label><input id="setPin" type="password" /></div>
-          <div><label>Webhook / Apps Script URL (opsional)</label><input id="setApiUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+          <div><label>PIN Admin (fallback lokal)</label><input id="setPin" type="password" /></div>
+          <div><label>Apps Script Web App URL (/exec)</label><input id="setApiUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
         </div>
         <div class="actions">
           <button class="btn primary" onclick="saveSettings()">Simpan Pengaturan</button>
@@ -305,11 +306,13 @@
     </section>
   </div>
 
-  <!-- Area Cetak Bukti Peminjaman -->
   <div id="printArea"></div>
 
   <script>
     const STORAGE_KEY = 's2p_sarpras_v1';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyw1ixNzuIwrQS6JLGepjqXjWIG_9_NsKo4xaMNI4IbwGGd7PJ-IMuNpFfQQBQ0EEYq/exec'; // Opsional: isi 'https://script.google.com/macros/s/.../exec'
+    let adminPinSession = '';
+
     const defaultState = {
       isAdmin: false,
       settings: {
@@ -319,7 +322,7 @@
         logo: '',
         categories: ['Elektronik', 'Audio & Visual', 'Olahraga', 'Perlengkapan'],
         pin: '1234',
-        apiUrl: ''
+        apiUrl: DEFAULT_API_URL
       },
       items: [
         { id: 1, name: 'LCD Proyektor Epson', category: 'Audio & Visual', location: 'Ruang Sarpras', stock: 4, damaged: 0 },
@@ -332,27 +335,75 @@
 
     let state = loadState();
 
+    function getApiUrl() {
+      return (state.settings?.apiUrl || DEFAULT_API_URL || '').trim();
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultState);
         const parsed = JSON.parse(raw);
-        return { ...structuredClone(defaultState), ...parsed, settings: { ...defaultState.settings, ...(parsed.settings || {}) } };
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) }
+        };
       } catch {
         return structuredClone(defaultState);
       }
     }
 
-    function saveState() {
+    function saveLocalState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (state.settings.apiUrl) {
-        fetch(state.settings.apiUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ updatedAt: new Date().toISOString(), settings: state.settings, items: state.items, loans: state.loans })
-        }).catch(() => {});
+    }
+
+    function setSyncBadge(text, mode = '') {
+      const el = document.getElementById('syncStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'badge ' + mode;
+    }
+
+    async function fetchRemoteState() {
+      const url = getApiUrl();
+      if (!url) {
+        setSyncBadge('Mode: Lokal', '');
+        return false;
       }
+      setSyncBadge('Menyinkronkan...', 'warn');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          setSyncBadge('Sync Gagal', 'bad');
+          return false;
+        }
+        if (Array.isArray(data.items) && data.items.length) state.items = data.items;
+        if (Array.isArray(data.loans)) state.loans = data.loans;
+        if (data.settings && typeof data.settings === 'object') {
+          state.settings = { ...state.settings, ...data.settings, apiUrl: url };
+        }
+        saveLocalState();
+        renderAll();
+        setSyncBadge('Terhubung Sheets', 'ok');
+        return true;
+      } catch (err) {
+        console.warn('Gagal fetchRemoteState:', err);
+        setSyncBadge('Offline / Cache', 'warn');
+        return false;
+      }
+    }
+
+    async function postRemote(payload) {
+      const url = getApiUrl();
+      if (!url) return { ok: false, offline: true };
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
     }
 
     function computeStatus(loan) {
@@ -377,33 +428,52 @@
       renderAll();
     }
 
-    function toggleAdminModal() {
+    async function toggleAdminModal() {
       if (state.isAdmin) {
         state.isAdmin = false;
-        saveState();
+        adminPinSession = '';
+        saveLocalState();
         renderAll();
         return;
       }
       const pin = prompt('Masukkan PIN Admin:');
       if (pin === null) return;
-      if (pin === state.settings.pin) {
+      const trimmed = pin.trim();
+
+      if (getApiUrl()) {
+        try {
+          const check = await postRemote({ action: 'verify_pin', pin: trimmed });
+          if (check && check.ok) {
+            adminPinSession = trimmed;
+            state.isAdmin = true;
+            saveLocalState();
+            renderAll();
+            return;
+          }
+          return alert(check?.error || 'PIN admin salah.');
+        } catch {
+          // Fallback ke PIN lokal jika endpoint belum mendukung verify_pin
+        }
+      }
+
+      if (trimmed === state.settings.pin) {
+        adminPinSession = trimmed;
         state.isAdmin = true;
-        saveState();
+        saveLocalState();
         renderAll();
       } else {
         alert('PIN admin salah.');
       }
     }
 
-    function submitLoan(e) {
+    async function submitLoan(e) {
       e.preventDefault();
       const itemId = Number(document.getElementById('fItem').value);
       const qty = Number(document.getElementById('fQty').value);
-      const item = state.items.find(i => i.id === itemId);
-      if (!item || qty > item.stock) return alert('Stok barang tidak mencukupi.');
+      const item = state.items.find(i => Number(i.id) === itemId);
+      if (!item || qty > Number(item.stock)) return alert('Stok barang tidak mencukupi.');
 
-      const loan = {
-        id: 'PJM-' + Date.now().toString().slice(-6),
+      const loanPayload = {
         name: document.getElementById('fName').value.trim(),
         role: document.getElementById('fRole').value.trim(),
         phone: document.getElementById('fPhone').value.trim(),
@@ -413,53 +483,109 @@
         qty,
         dateOut: document.getElementById('fDateOut').value,
         dateDue: document.getElementById('fDateDue').value,
-        condOut: document.getElementById('fCondOut').value.trim() || 'Baik',
+        condOut: document.getElementById('fCondOut').value.trim() || 'Baik'
+      };
+
+      if (getApiUrl()) {
+        try {
+          const resp = await postRemote({ action: 'submit_loan', loan: loanPayload });
+          if (!resp.ok) return alert(resp.error || 'Gagal mengirim pengajuan ke server.');
+          e.target.reset();
+          document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
+          await fetchRemoteState();
+          alert(`Pengajuan terkirim (Kode: ${resp.id || 'Baru'}). Menunggu persetujuan admin.`);
+          switchTab('riwayat');
+          return;
+        } catch (err) {
+          return alert('Gagal terhubung ke server Apps Script.');
+        }
+      }
+
+      const localLoan = {
+        ...loanPayload,
+        id: 'PJM-' + Date.now().toString().slice(-6),
         condIn: '',
         approval: 'Menunggu',
         returned: false
       };
-      state.loans.unshift(loan);
-      saveState();
+      state.loans.unshift(localLoan);
+      saveLocalState();
       e.target.reset();
       document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
-      alert('Pengajuan terkirim! Menunggu persetujuan admin di tab Riwayat.');
+      renderAll();
+      alert('Pengajuan tersimpan lokal (URL Apps Script belum diisi).');
       switchTab('riwayat');
     }
 
-    function approveLoan(id, decision) {
+    async function approveLoan(id, decision) {
       if (!state.isAdmin) return alert('Hanya admin yang bisa menyetujui atau menolak.');
+
+      if (getApiUrl()) {
+        try {
+          const resp = await postRemote({
+            action: 'approve_loan',
+            loanId: id,
+            decision,
+            pin: adminPinSession
+          });
+          if (!resp.ok) return alert(resp.error || 'Gagal memproses persetujuan.');
+          await fetchRemoteState();
+          alert(`Status diubah menjadi ${resp.approval || decision}.`);
+          return;
+        } catch {
+          return alert('Gagal menghubungi server Apps Script.');
+        }
+      }
+
       const loan = state.loans.find(l => l.id === id);
       if (!loan) return;
-      const item = state.items.find(i => i.id === loan.itemId);
-
+      const item = state.items.find(i => Number(i.id) === Number(loan.itemId));
       if (decision === 'Disetujui') {
-        if (!item || item.stock < loan.qty) return alert('Stok tidak cukup untuk disetujui.');
-        item.stock -= loan.qty;
+        if (!item || Number(item.stock) < Number(loan.qty)) return alert('Stok tidak cukup untuk disetujui.');
+        item.stock = Number(item.stock) - Number(loan.qty);
         loan.approval = 'Disetujui';
       } else {
         loan.approval = 'Ditolak';
       }
-      saveState();
+      saveLocalState();
       renderAll();
     }
 
-    function returnLoan(id) {
+    async function returnLoan(id) {
       if (!state.isAdmin) return alert('Hanya admin yang bisa memproses pengembalian.');
       const loan = state.loans.find(l => l.id === id);
       if (!loan || loan.returned || loan.approval !== 'Disetujui') return;
       const condIn = prompt('Catatan kondisi barang setelah dikembalikan:', 'Baik & lengkap');
       if (condIn === null) return;
-      const damagedAdd = Number(prompt('Jumlah barang rusak/hilang saat kembali (0 jika normal):', '0') || 0);
-      const item = state.items.find(i => i.id === loan.itemId);
+      const damagedAdd = Math.max(0, Number(prompt('Jumlah barang rusak/hilang saat kembali (0 jika normal):', '0') || 0));
 
+      if (getApiUrl()) {
+        try {
+          const resp = await postRemote({
+            action: 'return_loan',
+            loanId: id,
+            condIn,
+            damagedAdd,
+            pin: adminPinSession
+          });
+          if (!resp.ok) return alert(resp.error || 'Gagal memproses pengembalian.');
+          await fetchRemoteState();
+          alert('Pengembalian tercatat & stok diperbarui.');
+          return;
+        } catch {
+          return alert('Gagal menghubungi server Apps Script.');
+        }
+      }
+
+      const item = state.items.find(i => Number(i.id) === Number(loan.itemId));
       loan.returned = true;
       loan.condIn = condIn;
       if (item) {
-        const safeDamaged = Math.max(0, Math.min(loan.qty, damagedAdd));
-        item.damaged += safeDamaged;
-        item.stock += (loan.qty - safeDamaged);
+        const safeDamaged = Math.min(Number(loan.qty), damagedAdd);
+        item.damaged = Number(item.damaged) + safeDamaged;
+        item.stock = Number(item.stock) + (Number(loan.qty) - safeDamaged);
       }
-      saveState();
+      saveLocalState();
       renderAll();
     }
 
@@ -469,13 +595,13 @@
       const st = computeStatus(loan);
       document.getElementById('printArea').innerHTML = `
         <h2>BUKTI PEMINJAMAN BARANG — ${escapeHtml(state.settings.school)}</h2>
-        <p><strong>Kode:</strong> ${loan.id} | <strong>Status:</strong> ${st} | <strong>Petugas:</strong> ${escapeHtml(state.settings.officer)}</p>
+        <p><strong>Kode:</strong> ${escapeHtml(loan.id)} | <strong>Status:</strong> ${st} | <strong>Petugas:</strong> ${escapeHtml(state.settings.officer)}</p>
         <table>
           <tr><th>Peminjam</th><td>${escapeHtml(loan.name)} (${escapeHtml(loan.role)})</td></tr>
           <tr><th>Kontak</th><td>${escapeHtml(loan.phone)}</td></tr>
           <tr><th>Barang &amp; Jumlah</th><td>${escapeHtml(loan.itemName)} (${loan.qty} unit)</td></tr>
-          <tr><th>Tanggal Pinjam</th><td>${loan.dateOut}</td></tr>
-          <tr><th>Rencana Kembali</th><td>${loan.dateDue}</td></tr>
+          <tr><th>Tanggal Pinjam</th><td>${escapeHtml(loan.dateOut)}</td></tr>
+          <tr><th>Rencana Kembali</th><td>${escapeHtml(loan.dateDue)}</td></tr>
           <tr><th>Kondisi Sebelum</th><td>${escapeHtml(loan.condOut)}</td></tr>
           <tr><th>Kondisi Sesudah</th><td>${escapeHtml(loan.condIn || '-')}</td></tr>
         </table>
@@ -506,7 +632,7 @@
       a.click();
     }
 
-    function saveSettings() {
+    async function saveSettings() {
       if (!state.isAdmin) return alert('Aktifkan Mode Admin untuk mengubah pengaturan.');
       state.settings.school = document.getElementById('setSchool').value.trim() || 'SMKN 2 Pelaihari';
       state.settings.logo = document.getElementById('setLogo').value.trim();
@@ -515,43 +641,61 @@
       state.settings.categories = document.getElementById('setCategories').value.split(',').map(s => s.trim()).filter(Boolean);
       state.settings.pin = document.getElementById('setPin').value.trim() || '1234';
       state.settings.apiUrl = document.getElementById('setApiUrl').value.trim();
-      saveState();
+      saveLocalState();
       renderAll();
+      if (getApiUrl()) await fetchRemoteState();
       alert('Pengaturan tersimpan.');
     }
 
-    function addItem() {
+    async function addItem() {
       if (!state.isAdmin) return alert('Aktifkan Mode Admin untuk menambah barang.');
       const name = document.getElementById('newItemName').value.trim();
       if (!name) return;
-      state.items.push({
+      const newItem = {
         id: Date.now(),
         name,
         category: document.getElementById('newItemCat').value,
         location: document.getElementById('newItemLoc').value.trim() || state.settings.location,
         stock: Math.max(0, Number(document.getElementById('newItemStock').value || 0)),
         damaged: 0
-      });
+      };
+      if (getApiUrl()) {
+        const resp = await postRemote({ action: 'add_item', item: newItem, pin: adminPinSession }).catch(() => null);
+        if (resp?.ok) {
+          document.getElementById('newItemName').value = '';
+          await fetchRemoteState();
+          return;
+        }
+      }
+      state.items.push(newItem);
       document.getElementById('newItemName').value = '';
-      saveState();
+      saveLocalState();
       renderAll();
     }
 
-    function adjustStock(id, delta) {
+    async function adjustStock(id, delta) {
       if (!state.isAdmin) return alert('Aktifkan Mode Admin.');
-      const item = state.items.find(i => i.id === id);
+      if (getApiUrl()) {
+        const resp = await postRemote({ action: 'adjust_stock', itemId: id, delta, pin: adminPinSession }).catch(() => null);
+        if (resp?.ok) return fetchRemoteState();
+      }
+      const item = state.items.find(i => Number(i.id) === Number(id));
       if (!item) return;
-      item.stock = Math.max(0, item.stock + delta);
-      saveState();
+      item.stock = Math.max(0, Number(item.stock) + delta);
+      saveLocalState();
       renderAll();
     }
 
-    function adjustDamaged(id, delta) {
+    async function adjustDamaged(id, delta) {
       if (!state.isAdmin) return alert('Aktifkan Mode Admin.');
-      const item = state.items.find(i => i.id === id);
+      if (getApiUrl()) {
+        const resp = await postRemote({ action: 'adjust_damaged', itemId: id, delta, pin: adminPinSession }).catch(() => null);
+        if (resp?.ok) return fetchRemoteState();
+      }
+      const item = state.items.find(i => Number(i.id) === Number(id));
       if (!item) return;
-      item.damaged = Math.max(0, item.damaged + delta);
-      saveState();
+      item.damaged = Math.max(0, Number(item.damaged) + delta);
+      saveLocalState();
       renderAll();
     }
 
@@ -567,7 +711,7 @@
       });
       document.getElementById('recapBody').innerHTML = rows.length ? rows.map(l => `
         <tr>
-          <td>${l.dateOut}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
+          <td>${escapeHtml(l.dateOut)}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
           <td>${escapeHtml(l.category)}</td><td>${l.qty}</td><td>${statusBadge(computeStatus(l))}</td>
         </tr>
       `).join('') : '<tr><td colspan="6">Tidak ada data rekap.</td></tr>';
@@ -587,8 +731,8 @@
 
       const activeLoans = state.loans.filter(l => ['Dipinjam','Terlambat'].includes(computeStatus(l)));
       const pendingLoans = state.loans.filter(l => l.approval === 'Menunggu');
-      const totalStock = state.items.reduce((a,b) => a + b.stock, 0);
-      const totalDamaged = state.items.reduce((a,b) => a + b.damaged, 0);
+      const totalStock = state.items.reduce((a,b) => a + Number(b.stock || 0), 0);
+      const totalDamaged = state.items.reduce((a,b) => a + Number(b.damaged || 0), 0);
 
       document.getElementById('statsGrid').innerHTML = `
         <div class="card"><div class="sub">Stok Tersedia</div><div class="stat-num">${totalStock}</div></div>
@@ -599,8 +743,8 @@
 
       document.getElementById('reminderBody').innerHTML = activeLoans.length ? activeLoans.map(l => `
         <tr>
-          <td>${l.id}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
-          <td>${l.qty}</td><td>${l.dateDue}</td><td>${statusBadge(computeStatus(l))}</td>
+          <td>${escapeHtml(l.id)}</td><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.itemName)}</td>
+          <td>${l.qty}</td><td>${escapeHtml(l.dateDue)}</td><td>${statusBadge(computeStatus(l))}</td>
         </tr>
       `).join('') : '<tr><td colspan="6">Tidak ada barang yang belum dikembalikan.</td></tr>';
 
@@ -638,10 +782,10 @@
 
         return `
           <tr>
-            <td>${l.id}</td>
+            <td>${escapeHtml(l.id)}</td>
             <td><strong>${escapeHtml(l.name)}</strong><br><span class="sub">${escapeHtml(l.role)} • ${escapeHtml(l.phone)}</span></td>
             <td>${escapeHtml(l.itemName)} <strong>(${l.qty})</strong></td>
-            <td>Pinjam: ${l.dateOut}<br>Kembali: ${l.dateDue}</td>
+            <td>Pinjam: ${escapeHtml(l.dateOut)}<br>Kembali: ${escapeHtml(l.dateDue)}</td>
             <td>Awal: ${escapeHtml(l.condOut)}<br>Akhir: ${escapeHtml(l.condIn || '-')}</td>
             <td>
               ${statusBadge(st)}
@@ -654,7 +798,6 @@
         `;
       }).join('') : '<tr><td colspan="6">Belum ada riwayat peminjaman.</td></tr>';
 
-      // Pengaturan & dropdown kategori
       document.getElementById('setSchool').value = state.settings.school;
       document.getElementById('setLogo').value = state.settings.logo;
       document.getElementById('setOfficer').value = state.settings.officer;
@@ -691,6 +834,7 @@
 
     document.getElementById('fDateOut').value = new Date().toISOString().slice(0, 10);
     renderAll();
+    fetchRemoteState();
   </script>
 </body>
 </html>
