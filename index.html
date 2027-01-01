@@ -267,16 +267,62 @@
           <td class="muted">Awal: ${esc(r.kondisiAwal)}<br>Akhir: ${esc(r.kondisiAkhir)}</td>
           <td>
             <span class="badge st-${esc(r.status)}">${esc(r.status)}</span>
-            ${isAdmin() ? `
-              <div class="actions">
+            <div class="actions">
+              ${isAdmin() ? `
                 <button class="btn ok" onclick="setStatus('${esc(r.kode)}','Dipinjam')">Setujui</button>
                 <button class="btn err" onclick="setStatus('${esc(r.kode)}','Ditolak')">Tolak</button>
                 <button class="btn" onclick="setStatus('${esc(r.kode)}','Sudah Dikembalikan')">Kembali</button>
-              </div>
-            ` : ""}
+              ` : ""}
+              <button class="btn" onclick="printProof('${esc(r.kode)}')">Cetak Bukti</button>
+            </div>
           </td>
         </tr>
       `).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada data.</td></tr>`;
+    }
+
+    function printProof(kode) {
+      const r = loans.find(item => String(item.kode) === String(kode));
+      if (!r) return alert("Data peminjaman tidak ditemukan.");
+
+      const win = window.open("", "_blank", "width=760,height=600");
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Bukti Peminjaman — ${esc(r.kode)}</title>
+          <style>
+            body { font-family: system-ui, sans-serif; padding: 32px; color: #0f172a; }
+            h1 { font-size: 1.25rem; margin-bottom: 4px; }
+            .muted { color: #475569; font-size: 0.9rem; margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+            td { padding: 8px 10px; border-bottom: 1px solid #cbd5e1; }
+            td:first-child { width: 190px; font-weight: 600; color: #334155; }
+            .ttd { display: flex; justify-content: space-between; margin-top: 48px; text-align: center; }
+            .ttd div { width: 42%; }
+          </style>
+        </head>
+        <body>
+          <h1>Bukti Peminjaman Barang — SMKN 2 Pelaihari</h1>
+          <div class="muted">Tim Humas &amp; Sarpras • Gudang Sarpras SMKN 2 Pelaihari</div>
+          <table>
+            <tr><td>Kode Peminjaman</td><td>${esc(r.kode)}</td></tr>
+            <tr><td>Peminjam</td><td>${esc(r.nama)} (${esc(r.kelas)})</td></tr>
+            <tr><td>No. WhatsApp</td><td>${esc(r.wa)}</td></tr>
+            <tr><td>Barang &amp; Jumlah</td><td>${esc(r.barang)} — ${r.jumlah} unit</td></tr>
+            <tr><td>Jadwal</td><td>Pinjam: ${esc(r.tglPinjam)} | Kembali: ${esc(r.tglKembali)}</td></tr>
+            <tr><td>Kondisi</td><td>Awal: ${esc(r.kondisiAwal)} | Akhir: ${esc(r.kondisiAkhir)}</td></tr>
+            <tr><td>Status</td><td>${esc(r.status)}</td></tr>
+          </table>
+          <div class="ttd">
+            <div>Peminjam,<br><br><br><strong>${esc(r.nama)}</strong></div>
+            <div>Petugas Sarpras,<br><br><br><strong>_________________</strong></div>
+          </div>
+          <script>window.print();<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
     }
 
     async function setStatus(kode, status) {
